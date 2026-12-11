@@ -1,6 +1,6 @@
 {
   "name": "pstack-for-dsh",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Unofficial pstack port for DeepSeek Harness: pstack's rigorous agent workflows plus a prompt bar with your own saved prompts.",
   "type": "module",
   "license": "MIT",
