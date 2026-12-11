@@ -7,7 +7,7 @@ prompt bar. Not affiliated with Lauren Tan, Cursor, or DeepSeek.
 
 - **Registers**: a bundled skill provider named `pstack-for-dsh` (55 skills), via
   `@deepseek-ai/dsh-skill-filesystem` with `bundledSkillDir`.
-- **Adds**: a `pstack` chip in `conversation.composer.dock` that appends one of 42 curated
+- **Adds**: a `pstack` chip in `conversation.composer.dock` that appends one of 21 curated
   prompts to the composer draft.
 - **Adds no tools, commands, or session hooks.** Skills resolve lazily from `skills/`.
 
@@ -18,7 +18,7 @@ upstream's `disable-model-invocation: true`, so the model will not call them on 
 
 ## Prompt bar
 
-The prompt catalog lives in `assets/prompts.json` (6 categories, 42 prompts) and is inlined into
+The prompt catalog lives in `assets/prompts.json` (6 categories, 21 prompts) and is inlined into
 `client.js` by `scripts/build-client.mjs`. Choosing a prompt appends it to the draft; it does not
 send, so placeholders can be filled first.
 
