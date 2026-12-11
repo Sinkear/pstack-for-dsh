@@ -27,6 +27,8 @@ The **Mine** tab stores personal prompts under the browser key
 device-local because the panel is a Client module with no Host route; export is the migration
 path. Import validates the payload and assigns fresh ids.
 
+User-facing guide: `docs/quickstart.md` (with diagrams in `docs/images/`). Upstream guide index: `docs/guide/README.md`.
+
 ## Install
 
 Plugins → Add plugin → choose this folder. Wait for `application: applied`, then reload.

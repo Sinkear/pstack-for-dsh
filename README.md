@@ -28,6 +28,19 @@ Prompt illustrations: click the `pstack` chip in the composer dock, search or pi
 press **Insert**, then replace the `<…>` placeholders and send. The **Mine** tab stores your own
 prompts in this browser (add, edit, delete, export/import).
 
+## Guide
+
+- **[DSH 快速上手（带图）](docs/quickstart.md)** — install, verify loading, the prompt bar, one
+  task end to end, troubleshooting.
+- [The pstack guide](docs/guide/README.md) — the upstream ten-part operating guide:
+  [01 setup](docs/guide/01-setup.md) · [02 `/poteto-mode`](docs/guide/02-poteto-mode.md) ·
+  [03 understand](docs/guide/03-understand.md) · [04 design](docs/guide/04-design.md) ·
+  [05 build & clean](docs/guide/05-build-and-clean.md) · [06 verify & ship](docs/guide/06-verify-and-ship.md) ·
+  [07 overnight](docs/guide/07-overnight.md) · [08 principles](docs/guide/08-principles.md) ·
+  [09 make it yours](docs/guide/09-make-it-yours.md) · [10 recipes](docs/guide/10-recipes-and-pitfalls.md).
+- [DSH adapter](docs/harness/dsh.md) — tool, model and field mapping from Cursor/Claude Code.
+- [Provenance](docs/PROVENANCE.md) — upstream version, commit and per-file checksums.
+
 ## Install (local checkout)
 
 1. Open DSH, go to **Plugins → Add plugin**, and choose this folder (or the tarball path).
@@ -43,10 +56,10 @@ checkouts and npm installs. It adds no tools, no commands and no session hooks.
 
 To uninstall: **Plugins → Installed → Pstack for DSH → Remove**.
 
-## Install (npm, once published)
+## Install (npm)
 
-Plugins → Add plugin → `pstack-for-dsh`, then reload. The package is published as
-`pstack-for-dsh` on npm.
+The bundle is published as [`pstack-for-dsh`](https://www.npmjs.com/package/pstack-for-dsh):
+Plugins → Add plugin → `pstack-for-dsh`, then reload.
 
 ## Working on the port
 
