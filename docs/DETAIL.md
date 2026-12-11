@@ -22,6 +22,11 @@ The prompt catalog lives in `assets/prompts.json` (6 categories, 42 prompts) and
 `client.js` by `scripts/build-client.mjs`. Choosing a prompt appends it to the draft; it does not
 send, so placeholders can be filled first.
 
+The **Mine** tab stores personal prompts under the browser key
+`pstack-for-dsh.user-prompts.v1`: add, edit, delete, search, and export/import JSON. Storage is
+device-local because the panel is a Client module with no Host route; export is the migration
+path. Import validates the payload and assigns fresh ids.
+
 ## Install
 
 Plugins → Add plugin → choose this folder. Wait for `application: applied`, then reload.

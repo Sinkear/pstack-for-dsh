@@ -1,7 +1,7 @@
 {
   "name": "pstack-for-dsh",
-  "version": "0.1.0",
-  "description": "Unofficial pstack port for DeepSeek Harness: pstack's rigorous agent workflows (skills, 22 playbooks, 24 principles) plus a reusable prompt bar.",
+  "version": "0.2.0",
+  "description": "Unofficial pstack port for DeepSeek Harness: pstack's rigorous agent workflows plus a prompt bar with your own saved prompts.",
   "type": "module",
   "license": "MIT",
   "author": "Sinkear",

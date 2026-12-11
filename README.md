@@ -18,14 +18,15 @@ upstream project; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 | `/poteto-mode` router | skill `poteto-mode` | routes a request to the matching playbook and drives it step by step |
 | Subagent defaults | `agents/poteto-agent.md` | the worker prompt pstack uses for delegated tasks |
 | DSH adapter | `docs/harness/dsh.md` | maps Cursor/Claude Code tool names onto DSH (`Task`→subagent, `AskQuestion`→`ask_user_question`, …) |
-| Prompt bar | `pstack` chip below the composer | 42 curated prompts across 6 categories; click to append to the draft |
+| Prompt bar | `pstack` chip below the composer | 42 curated prompts across 6 categories, plus your own saved prompts; click to append to the draft |
 
 Skills are **not** model-invocable by default — that is upstream's policy, and it keeps the
 catalog small. Type `/` and pick a skill (for example `/poteto-mode`, `/how`, `/investigate`),
 or type `/poteto-mode <task>` directly.
 
 Prompt illustrations: click the `pstack` chip in the composer dock, search or pick a category,
-press **Insert**, then replace the `<…>` placeholders and send.
+press **Insert**, then replace the `<…>` placeholders and send. The **Mine** tab stores your own
+prompts in this browser (add, edit, delete, export/import).
 
 ## Install (local checkout)
 
@@ -71,6 +72,7 @@ agents/poteto-agent.md    subagent worker prompt
 docs/harness/dsh.md       DeepSeek Harness adapter (tool/model/field mapping)
 docs/guide/               upstream operating docs
 assets/prompts.json       42 curated prompts (single source of truth)
+(localStorage)            your own prompts, via the panel's Mine tab
 client.template.js        prompt-bar source; client.js is generated from it
 scripts/build-client.mjs  inlines prompts.json into client.js
 scripts/sync-upstream.mjs re-vendors skills from an upstream checkout
