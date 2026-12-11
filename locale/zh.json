@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Pstack for DSH",
+    "description": "非官方 pstack 移植：严谨的 agent 工作流技能，另加输入框下方的常用提示词栏。",
+    "detail": "docs/DETAIL.md"
+  }
+}

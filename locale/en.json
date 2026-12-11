@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Pstack for DSH",
+    "description": "Unofficial pstack port: rigorous agent workflow skills plus a reusable prompt bar below the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

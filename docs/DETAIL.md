@@ -1,0 +1,38 @@
+# Pstack for DSH
+
+Unofficial port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) with a reusable
+prompt bar. Not affiliated with Lauren Tan, Cursor, or DeepSeek.
+
+## Bundle
+
+- **Registers**: a bundled skill provider named `pstack-for-dsh` (55 skills), via
+  `@deepseek-ai/dsh-skill-filesystem` with `bundledSkillDir`.
+- **Adds**: a `pstack` chip in `conversation.composer.dock` that appends one of 42 curated
+  prompts to the composer draft.
+- **Adds no tools, commands, or session hooks.** Skills resolve lazily from `skills/`.
+
+## Skills
+
+`/poteto-mode` routes a task to one of 22 playbooks; `/how`, `/investigate`, `/unslop`, `/deslop`, `/swarm`, `/longrun` and the rest are available from the `/` catalog. Skills carry
+upstream's `disable-model-invocation: true`, so the model will not call them on its own.
+
+## Prompt bar
+
+The prompt catalog lives in `assets/prompts.json` (6 categories, 42 prompts) and is inlined into
+`client.js` by `scripts/build-client.mjs`. Choosing a prompt appends it to the draft; it does not
+send, so placeholders can be filled first.
+
+## Install
+
+Plugins → Add plugin → choose this folder. Wait for `application: applied`, then reload.
+
+## Maintenance
+
+Re-vendor from an upstream checkout:
+
+```bash
+node scripts/sync-upstream.mjs /path/to/cursor/plugins/pstack
+node scripts/build-client.mjs
+```
+
+Upstream version vendored: 0.15.51. See `docs/PROVENANCE.md` and `THIRD_PARTY_NOTICES.md`.
