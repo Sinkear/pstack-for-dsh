@@ -32,7 +32,9 @@ prompts in this browser (add, edit, delete, export/import).
 
 1. Open DSH, go to **Plugins → Add plugin**, and choose this folder (or the tarball path).
 2. Approve the install. Wait for `application: applied`.
-3. Reload the page if the prompt chip is not visible yet.
+3. Reload the page. The chip loads as a Client module, so a plain refresh is
+   enough after an update; the first install into a running Host may need a
+   `dsh web` restart before the module graph includes it.
 4. Type `/` in the composer: `poteto-mode` and the ported skills should be listed.
 
 The bundle registers a bundled-skill provider through `@deepseek-ai/dsh-skill-filesystem`

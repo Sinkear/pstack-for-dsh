@@ -1,8 +1,18 @@
-# pstack-for-dsh: registers the bundled skill tree with DSH's filesystem
-# skill provider. The package root is resolved from the installed npm
-# identity anchored at the profile's Loader baseUrl, never as a path
-# concatenated onto baseUrl, so a linked checkout and an npm install both work.
+# pstack-for-dsh bundle patch.
+#
+# Row 1 mounts the package root. It is inert at runtime (index.js only exports
+# apply) but it is REQUIRED: the web app discovers Client modules by resolving a
+# loader row whose specifier is the bare package name, then reading its
+# package.json `dsh.client` declaration. Without this row the host half/skills
+# work but the prompt-bar UI never loads.
+#
+# Row 2 registers the bundled skill tree with DSH's filesystem skill provider.
+# The package root is resolved from the installed npm identity anchored at the
+# profile's Loader baseUrl, never as a path concatenated onto baseUrl, so a
+# linked checkout and an npm install both work.
 - insert:
+    - id: pstack-for-dsh
+      name: pstack-for-dsh
     - id: pstack-for-dsh-skills
       name: '@deepseek-ai/dsh-skill-filesystem'
       config:
