@@ -307,7 +307,7 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.slots.inject('conversation.composer.dock', () =>
           ctx.slots.register(
-            { name: 'conversation.composer.dock', id: 'pstack-for-dsh-prompt-bar', order: 2, label: 'pstack' },
+            { name: 'conversation.composer.dock', id: 'pstack-for-dsh-prompt-bar', order: 2 },
             PromptBar,
           ),
         );
