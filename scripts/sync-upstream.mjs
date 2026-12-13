@@ -25,7 +25,6 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXCLUDED = new Set([
-  'statechart',
   'make-bot-ui',
   'ketchup-video',
   'automate-me',

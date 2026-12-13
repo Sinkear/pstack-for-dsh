@@ -11,7 +11,7 @@ pass a field or value the tool schema rejects.
 
 | Cursor | DSH |
 | --- | --- |
-| `Task` | `subagent` (async; its completion notice arrives in a later turn). |
+| `Task` | `pstack_subagent` (preferred; async, completion notice arrives in a later turn) or `subagent`. `pstack_subagent` also accepts `provider` + `model` + `reasoning_effort` for a different child route. |
 | `AskQuestion` | `ask_user_question`. |
 | Open a todolist, or copy steps into the todolist tool | `todo_write`. Keep it updated at each phase. |
 | Run another pstack skill (``/name`` or "the **name** skill") | These skills are `disable-model-invocation: true`, so the `skill` tool refuses them. `read` `<resourceBase>/<name>/SKILL.md` and follow it. When you tell the user to type one, write `/name`: DSH injects the skill body when the user sends `/name`. |
@@ -66,10 +66,10 @@ step made, such as a URL or a key, leave a placeholder and name it in the line.
 | Cursor cloud agents (`environment: "cloud"`, cloud dashboards) | Use a local worktree when isolation is needed, or skip with the line. |
 | Cursor `/loop` | Skip with the line; use a DSH scheduled task only when the user asks. |
 | A built-in PR tool | Use the forge command the step gives, such as `gh pr create`. That is not a skip, so write no line. |
-| `make-bot-ui`, `ketchup-video`, `statechart`, `automate-me` | Not shipped in this port. Skip with the line. |
+| `make-bot-ui`, `ketchup-video`, `automate-me` | Not shipped in this port. Skip with the line. |
 
 ## The prompt bar
 
-This bundle also adds a **Prompt bar** under the composer: pick a pstack
+This bundle also adds a floating **Prompt bar** (bottom-right of the conversation, also on the new-session welcome page): pick a pstack
 workflow prompt, insert it, then fill the placeholders. The prompts are
 starting points, not replacements for the skill bodies.

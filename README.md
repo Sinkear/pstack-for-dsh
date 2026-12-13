@@ -4,8 +4,8 @@
 ([@poteto](https://github.com/poteto)) is a rigorous, opinionated way to drive coding agents:
 plain-markdown skills, 22 playbooks, 24 principles, multi-agent review panels. This bundle makes
 it usable in [DeepSeek Harness](https://github.com/deepseek-ai/dsh) — the skills work on DSH's
-subagent, todo and session model — and adds one thing pstack leaves to the harness: a reusable
-**prompt bar** for the composer.
+subagent, todo and session model — and adds two small conveniences: a reusable **prompt bar**
+and the `pstack_subagent` delegation tool.
 
 Not affiliated with or endorsed by Lauren Tan or Cursor. Ported under the MIT license of the
 upstream project; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -14,17 +14,18 @@ upstream project; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| pstack skills (55) | catalog, provider `pstack-for-dsh` | `poteto-mode`, the 22 playbooks, 24 principles, and the workflow skills |
+| pstack skills (56) | catalog, provider `pstack-for-dsh` | `poteto-mode`, the 22 playbooks, 24 principles, and the workflow skills |
 | `/poteto-mode` router | skill `poteto-mode` | routes a request to the matching playbook and drives it step by step |
 | Subagent defaults | `agents/poteto-agent.md` | the worker prompt pstack uses for delegated tasks |
+| `pstack_subagent` tool | tool registry | starts one child through the Host `spawn` provider, with an optional `provider` + `model` override for review panels |
 | DSH adapter | `docs/harness/dsh.md` | maps Cursor/Claude Code tool names onto DSH (`Task`→subagent, `AskQuestion`→`ask_user_question`, …) |
-| Prompt bar | `pstack` chip below the composer | 21 curated prompts across 6 categories, plus your own saved prompts; click to append to the draft |
+| Prompt bar | floating `pstack` chip, bottom-right | 21 curated prompts across 6 categories, plus your own saved prompts; click to append to the draft |
 
 Skills are **not** model-invocable by default — that is upstream's policy, and it keeps the
 catalog small. Type `/` and pick a skill (for example `/poteto-mode`, `/how`, `/investigate`),
 or type `/poteto-mode <task>` directly.
 
-Prompt illustrations: click the `pstack` chip in the composer dock, search or pick a category,
+Prompt illustrations: click the floating `pstack` chip, search or pick a category,
 press **Insert**, then replace the `<…>` placeholders and send. The **Mine** tab stores your own
 prompts in this browser (add, edit, delete, export/import).
 
@@ -82,7 +83,7 @@ Upstream version currently vendored: **0.15.51**. Provenance and per-file checks
 ```
 index.js                  Host half (no runtime behaviour)
 cordis.patch.yml          bundle patch: registers the bundled-skill filesystem provider
-skills/                   vendored pstack skills (55), bodies verbatim + adapter line
+skills/                   vendored pstack skills (56), bodies verbatim + adapter line
 agents/poteto-agent.md    subagent worker prompt
 docs/harness/dsh.md       DeepSeek Harness adapter (tool/model/field mapping)
 docs/guide/               upstream operating docs

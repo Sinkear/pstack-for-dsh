@@ -1,6 +1,6 @@
 {
   "name": "pstack-for-dsh",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Unofficial pstack port for DeepSeek Harness: pstack's rigorous agent workflows plus a prompt bar with your own saved prompts.",
   "type": "module",
   "license": "MIT",
@@ -21,7 +21,8 @@
   },
   "bugs": "https://github.com/Sinkear/pstack-for-dsh/issues",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "dsh": ">=0.2.2-rc.5",
+    "node": ">=24"
   },
   "main": "index.js",
   "icon": "./icon.svg",
@@ -34,6 +35,7 @@
   },
   "files": [
     "index.js",
+    "subagent.js",
     "client.js",
     "cordis.patch.yml",
     "skills",

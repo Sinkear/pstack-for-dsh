@@ -7,4 +7,4 @@
 - License: MIT
 - Synced by: `scripts/sync-upstream.mjs`
 
-Excluded upstream skills: automate-me, ketchup-video, make-bot-ui, setup-pstack, statechart.
+Excluded upstream skills: automate-me, ketchup-video, make-bot-ui, setup-pstack.

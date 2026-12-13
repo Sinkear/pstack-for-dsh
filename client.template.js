@@ -1,8 +1,9 @@
 /**
  * pstack-for-dsh — prompt bar (Client half).
  *
- * A "pstack" chip in `conversation.composer.dock` opens a searchable panel of
- * pstack workflow prompts plus the user's own saved prompts. Choosing one
+ * A floating "pstack" chip (portaled to the document body from the composer
+ * toolbar slot) opens a searchable panel of pstack workflow prompts plus the
+ * user's own saved prompts. Choosing one
  * appends it to the draft, so the user fills the placeholders and sends it when
  * ready. The panel portals to the document body (the dock would clip a fixed
  * overlay) and follows the theme through `--dsw-alias-*` tokens.
@@ -18,6 +19,7 @@ window.__ModuleLoader__.load({
   id: 'pstack-for-dsh',
   factory(require) {
     const React = require('react');
+    const { createPortal } = require('react-dom');
     const h = React.createElement;
     const { useState, useEffect, useMemo, useRef } = React;
     const PROMPTS = /* __PROMPTS__ */ { categories: [] };
@@ -69,14 +71,19 @@ window.__ModuleLoader__.load({
 
     const css = {
       anchor: {
+        position: 'fixed',
+        right: 20,
+        bottom: 88,
+        zIndex: 1200,
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        padding: '0 8px',
-        height: 26,
+        padding: '0 10px',
+        height: 28,
         border: '1px solid var(--dsw-alias-border-l1, #d0d0d0)',
         borderRadius: 999,
-        background: 'transparent',
+        background: 'var(--dsw-specific-menu, #fff)',
+        boxShadow: 'var(--dsw-elevation-soft, 0 2px 8px rgb(0 0 0 / 12%))',
         color: 'var(--dsw-alias-label-secondary, #555)',
         font: 'inherit',
         fontSize: 12,
@@ -163,7 +170,8 @@ window.__ModuleLoader__.load({
       actions: { display: 'flex', gap: 4, flexShrink: 0 },
       smallBtn: {
         border: '1px solid var(--dsw-alias-border-l1, #ccc)',
-        background: 'transparent',
+        background: 'var(--dsw-specific-menu, #fff)',
+        boxShadow: 'var(--dsw-elevation-soft, 0 2px 8px rgb(0 0 0 / 12%))',
         color: 'var(--dsw-alias-label-secondary, #555)',
         font: 'inherit',
         fontSize: 12,
@@ -317,10 +325,16 @@ window.__ModuleLoader__.load({
       }, [pendingDelete]);
 
       const insert = item => {
-        const current = typeof draft === 'string' ? draft.trim() : '';
-        inputActions.setDraft(current === '' ? item.prompt : current + '\n\n' + item.prompt);
+        if (inputActions !== undefined && typeof inputActions.setDraft === 'function') {
+          const current = typeof draft === 'string' ? draft.trim() : '';
+          inputActions.setDraft(current === '' ? item.prompt : current + '\n\n' + item.prompt);
+          inputActions.focus?.();
+        } else {
+          // No composer actions in this context (for example before a session
+          // mounts): hand the prompt to the clipboard so it stays usable.
+          navigator.clipboard?.writeText(item.prompt).catch(() => {});
+        }
         setOpen(false);
-        inputActions.focus?.();
       };
 
       const persist = next => {
@@ -586,13 +600,20 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // Render the bar through a portal so it stays floating and is not clipped
+    // by the composer toolbar. The slot itself is only a mount point; the
+    // visible button is fixed to the viewport and survives session switches.
+    function FloatingPromptBar(props) {
+      return createPortal(h(PromptBar, props), document.body);
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
-        ctx.slots.inject('conversation.composer.dock', () =>
+        ctx.slots.inject('conversation.input.right', () =>
           ctx.slots.register(
-            { name: 'conversation.composer.dock', id: 'pstack-for-dsh-prompt-bar', order: 2 },
-            PromptBar,
+            { name: 'conversation.input.right', id: 'pstack-for-dsh-prompt-bar', order: 50 },
+            FloatingPromptBar,
           ),
         );
       },
