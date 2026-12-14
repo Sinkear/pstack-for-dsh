@@ -70,6 +70,6 @@ step made, such as a URL or a key, leave a placeholder and name it in the line.
 
 ## The prompt bar
 
-This bundle also adds a floating **Prompt bar** (bottom-right of the conversation, also on the new-session welcome page): pick a pstack
+This bundle also adds a **Prompt bar** in the composer (also on the new-session welcome page): pick a pstack
 workflow prompt, insert it, then fill the placeholders. The prompts are
 starting points, not replacements for the skill bodies.

@@ -19,13 +19,13 @@ upstream project; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 | Subagent defaults | `agents/poteto-agent.md` | the worker prompt pstack uses for delegated tasks |
 | `pstack_subagent` tool | tool registry | starts one child through the Host `spawn` provider, with an optional `provider` + `model` override for review panels |
 | DSH adapter | `docs/harness/dsh.md` | maps Cursor/Claude Code tool names onto DSH (`Task`→subagent, `AskQuestion`→`ask_user_question`, …) |
-| Prompt bar | floating `pstack` chip, bottom-right | 21 curated prompts across 6 categories, plus your own saved prompts; click to append to the draft |
+| Prompt bar | `pstack` chip in the composer (also on the new-session page) | 21 curated prompts across 6 categories, plus your own saved prompts; click to append to the draft |
 
 Skills are **not** model-invocable by default — that is upstream's policy, and it keeps the
 catalog small. Type `/` and pick a skill (for example `/poteto-mode`, `/how`, `/investigate`),
 or type `/poteto-mode <task>` directly.
 
-Prompt illustrations: click the floating `pstack` chip, search or pick a category,
+Prompt illustrations: click the `pstack` chip in the composer, search or pick a category,
 press **Insert**, then replace the `<…>` placeholders and send. The **Mine** tab stores your own
 prompts in this browser (add, edit, delete, export/import).
 

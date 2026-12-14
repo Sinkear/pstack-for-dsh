@@ -17,7 +17,7 @@
 ![安装与加载链路](./images/dsh-install-flow.svg)
 
 装的是两半：Host 侧注册 55 个技能（`/` 目录里能看到 `poteto-mode`、`how`、`refactor` 等），
-Client 侧把 `pstack` 按钮做成右下角浮层（挂在 `conversation.input.right`，欢迎页也能用）。技能不标 `disable-model-invocation` 之外的自动调用，
+Client 侧把 `pstack` 按钮挂在输入框工具条（`conversation.composer.dock`，欢迎页用 `conversation.input.right` 兜底）。技能不标 `disable-model-invocation` 之外的自动调用，
 和上游策略一致。
 
 ## 二、确认加载成功
@@ -25,7 +25,7 @@ Client 侧把 `pstack` 按钮做成右下角浮层（挂在 `conversation.input.
 两个检查点，任一失败就照最后一节排错：
 
 1. 输入框里打 `/`，目录中应有 `poteto-mode`、`how`、`why`、`interrogate`、`swarm` 等技能。
-2. 右下角出现 `pstack` 小按钮，点开有 6 个类别、21 条中文提示词（新会话欢迎页也有）。
+2. 输入框工具条出现 `pstack` 小按钮，点开有 6 个类别、21 条中文提示词（新会话欢迎页也有）。
 
 ## 三、用提示词栏
 

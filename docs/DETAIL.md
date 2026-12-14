@@ -7,8 +7,9 @@ prompt bar. Not affiliated with Lauren Tan, Cursor, or DeepSeek.
 
 - **Registers**: a bundled skill provider named `pstack-for-dsh` (56 skills), via
   `@deepseek-ai/dsh-skill-filesystem` with `bundledSkillDir`.
-- **Adds**: a floating `pstack` chip portaled from `conversation.input.right` that appends one of
-  21 curated prompts to the composer draft.
+- **Adds**: a `pstack` chip in `conversation.composer.dock` that appends one of 21 curated
+  prompts to the composer draft. On the new-session welcome page, where the dock is not
+  rendered, the same chip appears in the composer toolbar (`conversation.input.right`).
 - **Adds a tool**: `pstack_subagent`, which starts one child through the Host `spawn` provider and
   accepts an optional `provider` + `model` + `reasoning_effort` override for multi-model panels.
 - **Adds no commands or session hooks.** Skills resolve lazily from `skills/`.

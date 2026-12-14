@@ -1,9 +1,9 @@
 /**
  * pstack-for-dsh — prompt bar (Client half).
  *
- * A floating "pstack" chip (portaled to the document body from the composer
- * toolbar slot) opens a searchable panel of pstack workflow prompts plus the
- * user's own saved prompts. Choosing one
+ * A "pstack" chip in the composer (and on the new-session welcome page) opens
+ * a searchable panel of pstack workflow prompts plus the user's own saved
+ * prompts. Choosing one
  * appends it to the draft, so the user fills the placeholders and sends it when
  * ready. The panel portals to the document body (the dock would clip a fixed
  * overlay) and follows the theme through `--dsw-alias-*` tokens.
@@ -71,19 +71,14 @@ window.__ModuleLoader__.load({
 
     const css = {
       anchor: {
-        position: 'fixed',
-        right: 20,
-        bottom: 88,
-        zIndex: 1200,
         display: 'flex',
         alignItems: 'center',
         gap: 6,
-        padding: '0 10px',
-        height: 28,
+        padding: '0 8px',
+        height: 26,
         border: '1px solid var(--dsw-alias-border-l1, #d0d0d0)',
         borderRadius: 999,
-        background: 'var(--dsw-specific-menu, #fff)',
-        boxShadow: 'var(--dsw-elevation-soft, 0 2px 8px rgb(0 0 0 / 12%))',
+        background: 'transparent',
         color: 'var(--dsw-alias-label-secondary, #555)',
         font: 'inherit',
         fontSize: 12,
@@ -170,8 +165,7 @@ window.__ModuleLoader__.load({
       actions: { display: 'flex', gap: 4, flexShrink: 0 },
       smallBtn: {
         border: '1px solid var(--dsw-alias-border-l1, #ccc)',
-        background: 'var(--dsw-specific-menu, #fff)',
-        boxShadow: 'var(--dsw-elevation-soft, 0 2px 8px rgb(0 0 0 / 12%))',
+        background: 'transparent',
         color: 'var(--dsw-alias-label-secondary, #555)',
         font: 'inherit',
         fontSize: 12,
@@ -600,20 +594,54 @@ window.__ModuleLoader__.load({
       );
     }
 
-    // Render the bar through a portal so it stays floating and is not clipped
-    // by the composer toolbar. The slot itself is only a mount point; the
-    // visible button is fixed to the viewport and survives session switches.
-    function FloatingPromptBar(props) {
-      return createPortal(h(PromptBar, props), document.body);
+    // `conversation.composer.dock` only renders for the regular conversation
+    // composer; the welcome page (variant "hero") skips it. Register the same
+    // chip in both places and hide the toolbar copy while the dock is mounted,
+    // so the chip keeps its original spot and still exists on a new session.
+    const dockPresence = { count: 0, listeners: new Set() };
+    function bumpDockPresence() {
+      for (const listener of dockPresence.listeners) listener();
+    }
+    function useDockCount() {
+      const [, force] = React.useReducer(n => n + 1, 0);
+      React.useEffect(() => {
+        dockPresence.listeners.add(force);
+        return () => {
+          dockPresence.listeners.delete(force);
+        };
+      }, []);
+      return dockPresence.count;
+    }
+    function DockPromptBar(props) {
+      React.useEffect(() => {
+        dockPresence.count += 1;
+        bumpDockPresence();
+        return () => {
+          dockPresence.count -= 1;
+          bumpDockPresence();
+        };
+      }, []);
+      return h(PromptBar, props);
+    }
+    function ToolbarPromptBar(props) {
+      const count = useDockCount();
+      return count > 0 ? null : h(PromptBar, props);
     }
 
     return {
       inject: ['slots'],
       apply(ctx) {
+        ctx.slots.inject('conversation.composer.dock', () =>
+          ctx.slots.register(
+            { name: 'conversation.composer.dock', id: 'pstack-for-dsh-prompt-bar-dock', order: 2 },
+            DockPromptBar,
+          ),
+        );
+        // Welcome page fallback: the composer toolbar row exists there too.
         ctx.slots.inject('conversation.input.right', () =>
           ctx.slots.register(
-            { name: 'conversation.input.right', id: 'pstack-for-dsh-prompt-bar', order: 50 },
-            FloatingPromptBar,
+            { name: 'conversation.input.right', id: 'pstack-for-dsh-prompt-bar-toolbar', order: 50 },
+            ToolbarPromptBar,
           ),
         );
       },
