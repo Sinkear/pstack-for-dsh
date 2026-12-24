@@ -1,8 +1,8 @@
 /**
  * pstack-for-dsh — prompt bar (Client half).
  *
- * A "pstack" chip in the composer (and on the new-session welcome page) opens
- * a searchable panel of pstack workflow prompts plus the user's own saved
+ * A "Prompt" chip in the composer (and on the new-session welcome page) opens
+ * a searchable panel of curated workflow prompts plus the user's own saved
  * prompts. Choosing one
  * appends it to the draft, so the user fills the placeholders and sends it when
  * ready. The panel portals to the document body (the dock would clip a fixed
@@ -25,6 +25,10 @@ window.__ModuleLoader__.load({
     const PROMPTS = /* __PROMPTS__ */ { categories: [] };
 
     const STORAGE_KEY = 'pstack-for-dsh.user-prompts.v1';
+    const LEGACY_STORAGE_KEYS = [
+      'dsh-engineering-kit.user-prompts.v1',
+      'skills-for-dsh.user-prompts.v1',
+    ];
     const MINE = 'mine';
 
     const zh = typeof navigator !== 'undefined' && /^zh/i.test(navigator.language || '');
@@ -39,11 +43,22 @@ window.__ModuleLoader__.load({
     /** Read the user's saved prompts, tolerating absent or corrupt storage. */
     function loadUserPrompts() {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+        let migratedFrom = null;
+        let raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw === null || raw === '') {
+          for (const key of LEGACY_STORAGE_KEYS) {
+            const legacy = window.localStorage.getItem(key);
+            if (legacy !== null && legacy !== '') {
+              raw = legacy;
+              migratedFrom = key;
+              break;
+            }
+          }
+        }
         if (raw === null || raw === '') return [];
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        return parsed
+        const prompts = parsed
           .filter(item => item !== null && typeof item === 'object')
           .map(item => ({
             id: typeof item.id === 'string' && item.id !== '' ? item.id : newId(),
@@ -52,6 +67,11 @@ window.__ModuleLoader__.load({
             createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
           }))
           .filter(item => item.prompt.trim() !== '');
+        if (migratedFrom !== null) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prompts));
+          window.localStorage.removeItem(migratedFrom);
+        }
+        return prompts;
       } catch {
         return [];
       }
@@ -413,7 +433,7 @@ window.__ModuleLoader__.load({
           type: 'button',
           ref: btnRef,
           style: css.anchor,
-          title: L({ zh: '插入 pstack 工作流提示词或你自己的提示词', en: 'Insert a pstack workflow prompt or one of your own' }),
+          title: L({ zh: '插入内置提示词或你自己的提示词', en: 'Insert a built-in prompt or one of your own' }),
           'aria-haspopup': 'dialog',
           'aria-expanded': open,
           onClick: () => {
@@ -424,7 +444,7 @@ window.__ModuleLoader__.load({
             setOpen(value => !value);
           },
         },
-        h('span', { style: { fontWeight: 600 } }, 'pstack'),
+        h('span', { style: { fontWeight: 600 } }, L({ zh: 'Prompt', en: 'Prompt' })),
         h('span', { style: { color: 'var(--dsw-alias-label-tertiary, #888)' } }, '▴'),
       );
 
@@ -544,13 +564,13 @@ window.__ModuleLoader__.load({
             {
               ref: panelRef,
               role: 'dialog',
-              'aria-label': L({ zh: 'pstack 提示词', en: 'pstack prompts' }),
+              'aria-label': L({ zh: '提示词列表', en: 'Prompt list' }),
               style: { ...css.panel, left: pos.left, width: pos.width, bottom: pos.bottom },
             },
             h(
               'div',
               { style: css.header },
-              h('span', { style: css.title }, 'pstack'),
+              h('span', { style: css.title }, L({ zh: 'Prompt', en: 'Prompt' })),
               h('input', {
                 style: css.search,
                 value: query,

@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0a171b">
+<title>工程 skill 的 blog：把 AI 当工程队，而不是打字机</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d7468'/%3E%3Cpath d='M9 12h14M9 17h9M9 22h12' stroke='%23fffaf0' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="description" content="pstack × Matt Pocock：把两套工程 skill 放回一个任务的生命周期里——先问清需求，再把验证做硬，把纠错变成环境改进。">
+<link rel="stylesheet" href="design.css">
+<style>
+/* 本文专用：图表、对话、阶梯、金字塔、上下文分工 */
+.hero h1 { font-size: clamp(2.8rem, 5.9vw, 5.15rem); }
+.hero-lede { max-width: 58ch; }
+@media (max-width: 520px) {
+  .hero h1 { font-size: clamp(2.2rem, 9.4vw, 2.7rem); }
+  .hero-lede { font-size: 15.5px; }
+}
+
+.pipeline.p3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pipeline.p4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pipeline.p5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1080px) {
+  .pipeline.p3, .pipeline.p4, .pipeline.p5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 10px; }
+  .pipeline.p3::before, .pipeline.p4::before, .pipeline.p5::before { display: none; }
+}
+@media (max-width: 860px) {
+  .pipeline.p3, .pipeline.p4, .pipeline.p5 { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* 规则遵循率条形图 */
+.bar-chart { margin: 8px 0 4px; display: grid; gap: 15px; }
+.bar-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 46px; gap: 12px; align-items: center; }
+.bar-label { color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.bar-track { height: 13px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--teal), #42b7a4); }
+.bar-fill.warn { background: linear-gradient(90deg, var(--amber), #d18a4f); }
+.bar-row b { color: var(--teal-2); font-family: var(--font-mono); font-size: 12px; text-align: right; }
+.bar-row b.warn { color: var(--amber); }
+@media (max-width: 560px) { .bar-row { grid-template-columns: 92px minmax(0, 1fr) 38px; gap: 8px; } .bar-label { font-size: 11.5px; } }
+
+/* 对话卡片 */
+.chat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 26px 0 10px; }
+.chat-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.chat-card.bad { border-top: 3px solid var(--amber); }
+.chat-card.good { border-top: 3px solid var(--teal); }
+.chat-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 10px; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.chat-card p { margin: 0 0 9px; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+.chat-card p:last-child { margin-bottom: 0; }
+.chat-card .said { color: var(--ink); font-family: var(--font-serif); font-size: 15px; line-height: 1.7; }
+.chat-note { color: var(--muted) !important; font-size: 12px !important; border-top: 1px dashed var(--line); padding-top: 9px; margin-top: 11px !important; }
+@media (max-width: 780px) { .chat-grid { grid-template-columns: 1fr; } }
+
+/* 需求词汇阶梯 */
+.ladder { display: grid; gap: 8px; margin: 24px 0 8px; counter-reset: ladder; }
+.ladder-step { display: grid; grid-template-columns: 35px minmax(0, 1fr); gap: 13px; align-items: start; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ladder-no { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--teal); border-radius: 50%; color: var(--teal-2); font-family: var(--font-mono); font-size: 10px; }
+.ladder-step h4 { margin: 2px 0 3px; font-size: 13px; }
+.ladder-step p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.ladder-step .word { color: var(--amber); font-weight: 700; }
+
+/* 能力金字塔/倒金字塔 */
+.pyr { display: grid; justify-items: center; gap: 6px; margin: 26px 0 12px; }
+.pyr-row { width: var(--w, 100%); min-width: 230px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: center; padding: 10px 14px; border-radius: 9px; color: #e8f4f1; background: var(--teal); font-size: 12.5px; line-height: 1.5; text-align: center; }
+.pyr-row span { color: #d9ece7; font-size: 11.5px; }
+.pyr-row.l1 { background: #0a5b53; }
+.pyr-row.l2 { background: #0d7468; }
+.pyr-row.l3 { background: #2f9a88; }
+.pyr-row.l4 { background: #5f8f83; }
+.pyr-row.l5 { background: #8a8f85; }
+.pyr-row.l6 { background: #a8a294; }
+.pyr-row.l3, .pyr-row.l4, .pyr-row.l5, .pyr-row.l6 { color: #06201d; }
+.pyr-row.l3 span, .pyr-row.l4 span, .pyr-row.l5 span, .pyr-row.l6 span { color: #06201d; }
+.pyr-note { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; text-align: center; }
+
+/* 上下文分工图 */
+.ctx-map { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1.2fr); gap: 10px; align-items: stretch; margin: 26px 0 8px; }
+.ctx-main { padding: 16px; border: 1px solid var(--teal); border-radius: var(--radius); background: linear-gradient(135deg, var(--teal-soft), var(--surface) 72%); }
+.ctx-main b { display: block; color: var(--teal-2); font-size: 14px; margin-bottom: 4px; }
+.ctx-main p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+.ctx-main .ctx-items { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+.ctx-main .ctx-items span { padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-2); background: var(--surface); font-size: 10px; }
+.ctx-arrow { display: grid; place-items: center; color: var(--teal); font-family: var(--font-mono); font-size: 20px; }
+.ctx-workers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ctx-worker { padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.ctx-worker b { display: block; color: var(--ink); font-size: 12px; margin-bottom: 2px; }
+.ctx-worker p { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.55; }
+@media (max-width: 760px) { .ctx-map { grid-template-columns: 1fr; } .ctx-arrow { transform: rotate(90deg); } }
+
+/* PR 合并栈 */
+.merge-stack { display: grid; gap: 6px; margin: 24px 0 8px; }
+.pr-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 12px; }
+.pr-row .pr-no { color: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+.pr-row .pr-name { color: var(--ink-2); }
+.pr-row .pr-verdict { color: var(--green); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; }
+.pr-row.fail .pr-verdict { color: var(--amber); }
+.pr-row.ceiling { border-color: var(--amber); background: var(--amber-soft); }
+.pr-row.ceiling .pr-verdict { color: var(--amber); }
+.merge-cap { display: flex; align-items: center; gap: 8px; color: var(--amber); font-family: var(--font-mono); font-size: 10px; letter-spacing: .05em; padding-left: 54px; }
+
+/* 检查表 */
+.checklist { list-style: none; margin: 22px 0; padding: 0; display: grid; gap: 8px; }
+.checklist li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+.checklist .ck { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--teal); background: var(--surface-2); font-family: var(--font-mono); font-size: 10px; }
+.checklist b { color: var(--ink); }
+
+.quote-note { margin: 24px 0; padding: 16px 19px; border-left: 3px solid var(--gold); border-radius: 0 12px 12px 0; background: var(--surface-2); }
+.quote-note p { margin: 0 0 8px; font-family: var(--font-serif); font-size: 15px; line-height: 1.8; color: var(--ink); }
+.quote-note p:last-child { margin-bottom: 0; }
+.quote-note cite { display: block; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .05em; font-style: normal; }
+
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+.two-col > div { padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.two-col h4 { margin: 0 0 8px; font-size: 13.5px; }
+.two-col p, .two-col li { color: var(--muted); font-size: 12.5px; line-height: 1.75; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+.diagram-card { margin: 24px 0 8px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.diagram-card h4 { margin: 0 0 4px; font-size: 13px; }
+.diagram-card .diagram-sub { margin: 0 0 14px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.mini-note { color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+
+.stat-strip.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .stat-strip.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 小屏表格可横滚 */
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 560px; }
+
+/* 证据阶梯 */
+.evidence-ladder { display: grid; gap: 6px; margin: 24px 0 10px; }
+.ev-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ev-row:first-child { border-color: var(--teal); background: var(--teal-soft); }
+.ev-lv { color: var(--teal-2); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; }
+.ev-row b { display: block; color: var(--ink); font-size: 12.5px; }
+.ev-row span.ev-desc { display: block; color: var(--muted); font-size: 11px; line-height: 1.55; margin-top: 2px; }
+.ev-row.weak { opacity: .75; }
+
+/* 五行任务模板 */
+.prompt-template { margin: 22px 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.prompt-template .pt-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .08em; }
+.prompt-template pre { margin: 0; padding: 18px 20px; color: var(--ink-2); font-family: var(--font-mono); font-size: 12px; line-height: 1.8; white-space: pre-wrap; }
+.prompt-template .fill { color: var(--teal-2); }
+
+.note-item a { overflow-wrap: anywhere; }
+.toc-note-sub { display: block; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 10.5px; font-weight: 400; }
+
+/* 命令速查 */
+.cmd-strip { margin: 26px 0 6px; padding: 14px 17px; border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 12px; background: var(--surface); }
+.cmd-strip h4 { margin: 0 0 7px; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+.cmd-strip p { margin: 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.9; }
+.cmd-strip p + p { margin-top: 6px; }
+code.cmd { display: inline-block; margin: 1px 0; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--teal-2); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; white-space: nowrap; }
+.cmd-table td:first-child { color: var(--ink); }
+.tbl-group td { background: var(--surface-2); color: var(--muted) !important; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .07em; }
+.tbl-group td strong { color: var(--teal-2); }
+.cmd-table td { vertical-align: top; }
+.chapter-table th:first-child, .chapter-table td:first-child { white-space: nowrap; width: 1%; }
+.chapter-table th:nth-child(3), .chapter-table td:nth-child(3) { min-width: 220px; }
+@media (max-width: 700px) { .cmd-strip { padding: 13px 14px; } code.cmd { white-space: normal; word-break: break-word; } }
+.map-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.map-scroll svg { display: block; width: 100%; height: auto; min-width: 940px; }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div id="progress" aria-hidden="true"></div>
+
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="切换浅色与深色主题" title="切换浅色与深色主题">
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+  </svg>
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/>
+  </svg>
+</button>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">工程 skill 的 blog · AI Engineering Field Notes</div>
+      <h1>
+        <span class="line">把 AI 当工程队</span>
+        <span class="line">而不是<em>打字机</em></span>
+      </h1>
+      <p class="hero-sub">pstack × Matt Pocock：先问清，再验证，把纠错变成环境改进</p>
+      <p class="hero-lede">
+        pstack 来自土豆姐 poteto（Laurent Tan）。一个月两千多个 PR、同时跑十几个项目，数字背后是一套很朴素的工作法：
+        <strong>先把目标说清，再把代码看懂，然后让每一步都留下能检查的证据。</strong>
+        现在，Matt Pocock 的 27 个工程 skill 也并了进来：他补上的是另一头——<strong>用 Grilling 把问答题变成选择题，用 spec / tickets 把“想清楚”落到可交付的切片，再用复盘把一次纠错变成环境改进。</strong>
+        这篇文章按一个任务的生命周期，把两套方法拆成普通人也能照着做的步骤。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#short">先看结论 ↓</a>
+        <a class="btn" href="#start">直接看怎么开始</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>材料</strong>：poteto 报道 + pstack 仓库 + Matt Pocock skills + pstack-for-dsh 插件</span>
+        <span><strong>读者</strong>：没用过这些 skill、不读源码也能看懂</span>
+        <span><strong>重点</strong>：方法，另附 83 个 skill 的速查</span>
+      </div>
+    </div>
+    <div class="hero-visual" aria-label="一次严谨的 AI 修 bug 流程示意">
+      <div class="orb" aria-hidden="true"></div>
+      <span class="hero-tag tag-a">83 个 skill</span>
+      <span class="hero-tag tag-b">22 套 playbook</span>
+      <span class="hero-tag tag-c">28 条 prompt 模板</span>
+      <div class="terminal" aria-label="poteto-mode 修 bug 的示意终端">
+        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>pstack × Matt · bug fix</span></div>
+        <pre><span class="prompt">›</span> <span class="cmd">/poteto-mode 修掉这个偶发 bug</span>
+<span class="comment"># 先用 grilling 问清边界，再动手</span>
+<span class="prompt">✓</span> 复述：目标、范围、完成标准
+<span class="prompt">✓</span> 先写一条会失败的测试
+<span class="prompt">✓</span> 定位：二分到计时器没有清理
+<span class="prompt">✓</span> 证据：失败 → 通过，真机复验
+<span class="prompt">✓</span> 审查：Standards + Spec 两轴
+<span class="dim">✗ “编译通过” 不算完成</span></pre>
+        <div class="term-foot" aria-hidden="true"><span>grill first, then build</span><span>evidence over assertion</span></div>
+      </div>
+    </div>
+  </div>
+  <a class="scroll-hint" href="#short">向下读</a>
+</header>
+
+<div class="layout">
+  <aside class="toc" aria-label="文章目录">
+    <div class="toc-title">目录 <span>CONTENTS</span></div>
+    <nav>
+      <a href="#short"><span>00</span>先看结论：他们到底做对了什么</a>
+      <a href="#map"><span>01</span>主要能力：一张图看懂两套 skill</a>
+      <a href="#rules"><span>02</span>规则越多，AI 反而越不听话</a>
+      <a href="#restate"><span>03</span>动手前，先让 AI 复述目标</a>
+      <a href="#words"><span>04</span>你能要到什么，取决于你会不会说</a>
+      <a href="#understand"><span>05</span>先理解，再动手</a>
+      <a href="#design"><span>06</span>设计不是写计划，是让方案跑起来</a>
+      <a href="#evidence"><span>07</span>证据链：从“我修好了”到“你看”</a>
+      <a href="#structure"><span>08</span>把纠正变成结构，而不是更多规则</a>
+      <a href="#context"><span>09</span>上下文是预算，不是仓库</a>
+      <a href="#night"><span>10</span>夜里也能跑：让 agent 负责到合并</a>
+      <a href="#start"><span>11</span>普通人的落地路线</a>
+      <a href="#commands"><span>12</span>命令与 skill：按章节查</a>
+      <a href="#glossary"><span>13</span>术语小抄与来源</a>
+    </nav>
+    <div class="toc-note">
+      <strong>阅读路线</strong>
+      想先建立直觉：00–04。想改工作流：05–11。想查命令：12。只想马上用：11。
+      <span class="toc-note-sub">每节开头都有“背景知识”框；图不依赖代码，可以单独看。</span>
+    </div>
+  </aside>
+
+  <main id="main">
+    <details class="mobile-toc">
+      <summary>目录 · 14 节 <span>EXPAND</span></summary>
+      <nav>
+        <a href="#short">00 先看结论</a>
+        <a href="#map">01 主要能力地图</a>
+        <a href="#rules">02 规则越多越不听话</a>
+        <a href="#restate">03 先复述目标</a>
+        <a href="#words">04 词汇量决定需求</a>
+        <a href="#understand">05 先理解再动手</a>
+        <a href="#design">06 设计是实验</a>
+        <a href="#evidence">07 证据链</a>
+        <a href="#structure">08 把纠正变成结构</a>
+        <a href="#context">09 上下文是预算</a>
+        <a href="#night">10 夜间运行</a>
+        <a href="#start">11 落地路线</a>
+        <a href="#commands">12 命令与 skill</a>
+        <a href="#glossary">13 术语与来源</a>
+      </nav>
+    </details>
+
+    <section class="section" id="short">
+      <header class="sec-head">
+        <div class="sec-no">00</div>
+        <div>
+          <p class="kicker">The Short Answer</p>
+          <h2>先看结论：两个人到底做对了什么</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 低</span></div>
+        <p>你需要知道：<strong>AI coding agent</strong> 是能读代码、改文件、跑命令的 AI 助手；<strong>PR（Pull Request）</strong> 是“我改好了，请合并”的代码提交请求；<strong>上下文（context）</strong> 是模型一次能看见的全部信息，像一张有限的工作台。</p>
+        <p>本节新词：<strong>pstack</strong>（poteto 开源的一套 AI 工作法）、<strong>playbook</strong>（按任务类型预写好的步骤清单）、<strong>skill</strong>（一件可被调用的专门能力）。</p>
+      </div>
+
+      <p class="lead">
+        先看一个数字：<strong>2,500</strong>。这是 poteto（Laurent）在公开分享里提到的、自己一个月参与提交的 PR 数量；她所在团队一个月的合并量是 <strong>10,000+</strong>。
+        数字很吓人，但它们不是这篇的重点。重点是：<em>一个人怎么可能放心让 AI 参与这么多改动？</em>
+        另一个问题是：<em>为什么很多团队用了 AI，却总在“问不清”和“改不对”之间来回返工？</em>
+      </p>
+
+      <p>
+        poteto（Lauren Tan）是前 Meta React Compiler 的核心作者，也在 Netflix、Cursor 工作过；中文报道称她目前在 SpaceX 的 AI 团队负责 Grok Bot。她把自己每天用的 skill 和工程原则开源成了
+        <a href="https://github.com/cursor/plugins/tree/main/pstack" target="_blank" rel="noopener">pstack</a>，中文圈叫她“土豆姐”。这篇中文报道
+        <a href="https://mp.weixin.qq.com/s/oJr1aAxwHp5D3cqSGO3p2w" target="_blank" rel="noopener">《浏览破千万！全网刷屏的「土豆姐」提示词，核心居然这么简单？》</a>
+        把她的做法归纳成四句话；Matt 的经验则在后面的章节里逐步补上。
+      </p>
+
+      <p>
+        现在，这篇博客要讲的是<strong>两个作者的工程 skill</strong>。pstack-for-dsh 更新到 0.4.1 之后，除了原来来自 poteto 的 56 个 skill，还接入了
+        <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">Matt Pocock</a> 的 27 个工程 skill，合计 83 个。
+        前者擅长“验证先行”：让 AI 用证据证明结果；后者擅长“Grilling”：把问答题变成选择题，在写代码之前把决策树问干净。
+        两套方法不是互相替代，而是刚好接上同一个任务生命周期的三段：需求设计、计划实施、复盘审核。
+      </p>
+
+      <p>
+        Matt Pocock 是前端技术大神、Total TypeScript 的创作者，把自己的工程 skill 开源在 <code>mattpocock/skills</code>。
+        他的核心是 <strong>Grilling</strong>：追问不是“你还有什么没想清”，而是把开放问题改写成一道道带推荐答案的选择题，让需求在写代码前就被问干净。
+      </p>
+
+      <div class="stat-strip five">
+        <div class="stat"><strong>83</strong><span>skill 总数：56 个 pstack + 27 个 Matt</span></div>
+        <div class="stat"><strong>28</strong><span>prompt 模板，分为 7 个任务类别</span></div>
+        <div class="stat"><strong>22</strong><span>pstack 内置的任务 playbook 数量</span></div>
+        <div class="stat"><strong>24</strong><span>可以拿来“点名”的工程原则</span></div>
+        <div class="stat"><strong>2,500</strong><span>poteto 个人一个月参与提交的 PR（公开分享口径）</span></div>
+      </div>
+
+      <p>
+        把两套方法压成一句话：<strong>别急着让 AI 多干，先让它干得可检查；也别急着写代码，先把问题问清。</strong>
+        这句话往下拆，是四个很朴素的选择：
+      </p>
+
+      <div class="boundary-grid">
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4>验证先行</h4>
+          <p>代码写完、编译通过、单测变绿，都不是完成。<strong>在真实界面上跑过、留下可复核的证据</strong>，才算完成。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4>约束优于提醒</h4>
+          <p>同一个错误犯第二次，不要写进提示词求它记住；改架构、类型、lint、测试，让它<strong>犯不了</strong>。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4>术语即能力</h4>
+          <p>一个准确的词能压缩一段模糊描述。先对齐术语、写进 <code>GLOSSARY.md</code>，AI 才知道你说的是什么。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4>纠正即环境改进</h4>
+          <p>每纠正一次，就在架构、类型、自动化检查或测试里留下一个检查，让同样的问题<strong>不再发生</strong>。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-note">
+        <div class="callout-label">One Sentence</div>
+        <p>poteto 把验收写死，Matt 把问题问清；两个人共同的方法，是把一次性的人工判断，变成可重复执行的工程约束。</p>
+      </div>
+
+      <p class="mini-note">
+        说明：文中的 2,500、10,000+、31%、61% 等数字来自 poteto 的公开分享和这篇中文报道，本文没有独立复算。
+        它们适合用来看方向，不适合当成精确的行业基准。
+      </p>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p>插件装进 DSH 后，pstack 与 Matt 的 skill 会一起出现：用 <code class="cmd">/poteto-mode 目标 + 完成条件</code> 走 pstack 主流程；不确定该问什么就用 <code class="cmd">/grill-me</code>；要把聊清楚的共识落成 spec 用 <code class="cmd">/to-spec</code>。模型供应商配置在 DSH 的 provider 设置里完成，不再有 <code>/setup-pstack</code>。</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="map">
+      <header class="sec-head">
+        <div class="sec-no">01</div>
+        <div>
+          <p class="kicker">The Skill Map</p>
+          <h2>主要能力：一张图看懂两套 skill 怎么接上</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 低</span></div>
+        <p>你需要知道：<strong>skill</strong> 是一件可以被点名的专门能力；<strong>spec</strong> 是写清目标、接口、边界和验收的规格说明；<strong>ticket</strong> 是可以独立交付、并声明自己依赖关系的工作切片。</p>
+        <p>本节新词：<strong>Grilling</strong>（让 AI 反过来审问你，把开放问题变成带推荐答案的选择题）、<strong>验证闭环</strong>（AI 写 → AI 跑 → AI 自查 → AI 修正，让验证成为可重复执行的流程）、<strong>倒金字塔约束</strong>（架构 ＞ 类型 ＞ 自动化检查 ＞ 测试 ＞ 文档）。</p>
+      </div>
+
+      <p class="lead">
+        把 pstack 和 Matt Pocock 的 skill 摊在一张桌上，会发现它们不是两套互相竞争的方法，而是正好接上了同一条流水线的三段：
+        <strong>先问清（需求设计）→ 再做硬（计划实施）→ 最后复盘审核</strong>。
+        土豆姐的强项是“验证先行”，让 AI 用证据证明结果；Matt 的强项是“Grilling”，把问答题变成选择题，逼着你在动手前把决策树的每一条分支回答完。
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head"><span class="figure-title">Figure 01 · 主要能力总览</span><span class="figure-title">pstack × Matt Pocock</span></div>
+        <div class="diagram-card">
+          <div class="map-scroll"><svg viewBox="0 0 1240 1010" role="img" aria-labelledby="skillMapTitle skillMapDesc" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif">
+  <title id="skillMapTitle">pstack 与 Matt Pocock 的主要 skill 汇总图</title>
+  <desc id="skillMapDesc">三段流程：需求设计、计划实施（绿色高亮）、复盘审核。顶部是土豆姐 potato（Laurent）与 Matt Pocock 两张人物卡；底部是驾驭 AI 的四条核心思想。</desc>
+  <defs>
+    <marker id="mapArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#1b1f24"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1240" height="1010" fill="#ffffff"/>
+
+  <!-- 顶部人物卡 -->
+  <rect x="48" y="24" width="560" height="130" rx="18" fill="#f8fbff" stroke="#cfe1f7" stroke-width="1.5"/>
+  <text x="76" y="62" font-size="23" font-weight="700" fill="#17324f">土豆姐 potato（Laurent）</text>
+  <text x="76" y="96" font-size="14.5" fill="#5a6b7d">前 React 核心开发者 · GitHub: peacestack</text>
+  <text x="76" y="128" font-size="15.5" fill="#1b1f24">核心：验证先行，让 AI 用证据证明结果</text>
+
+  <rect x="632" y="24" width="560" height="130" rx="18" fill="#fffbf6" stroke="#f2d9bd" stroke-width="1.5"/>
+  <text x="660" y="62" font-size="23" font-weight="700" fill="#6b4318">Matt Pocock</text>
+  <text x="660" y="96" font-size="14.5" fill="#6b5a48">前端技术大神 · Total TypeScript 创作者</text>
+  <text x="660" y="128" font-size="15.5" fill="#1b1f24">核心：Grilling，把问答题变成选择题</text>
+
+  <!-- 人物卡到三栏的汇流线 -->
+  <path d="M216 174 H1024" fill="none" stroke="#1b1f24" stroke-width="1.6"/>
+  <g fill="none" stroke="#1b1f24" stroke-width="1.6" marker-end="url(#mapArrow)">
+    <path d="M328 154 V174 H216 V196"/>
+    <path d="M328 174 H620 V196"/>
+    <path d="M912 154 V174 H1024 V196"/>
+  </g>
+
+  <!-- 第一栏：需求设计 -->
+  <rect x="40" y="200" width="352" height="76" rx="18" fill="#e7f2ff" stroke="#b9d4f2" stroke-width="1.5"/>
+  <text x="216" y="231" text-anchor="middle" font-size="23" font-weight="700" fill="#1f5792">① 需求设计</text>
+  <text x="216" y="255" text-anchor="middle" font-size="13.5" fill="#4c77a8">先问清，再写对</text>
+  <rect x="40" y="286" width="352" height="466" rx="18" fill="#ffffff" stroke="#c9def6" stroke-width="2"/>
+  <g font-size="16" font-weight="600" fill="#18324d">
+    <rect x="58" y="302" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="328">In Your Own Words</text>
+    <rect x="58" y="351" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="377">Grilling / Grill Me</text>
+    <rect x="58" y="400" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="426">Reframe</text>
+    <rect x="58" y="449" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="475">Sharpen</text>
+    <rect x="58" y="498" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="524">To Spec</text>
+    <rect x="58" y="547" width="316" height="40" rx="12" fill="#f3f8ff" stroke="#d8e7fa" stroke-width="1.2"/>
+    <text x="76" y="573">To Tickets</text>
+  </g>
+  <rect x="58" y="608" width="316" height="112" rx="14" fill="#f7fbff" stroke="#b9d4f2" stroke-width="1.4" stroke-dasharray="5 5"/>
+  <text x="76" y="636" font-size="12" font-weight="600" fill="#4c77a8">产出</text>
+  <text x="76" y="668" font-size="18" font-weight="700" fill="#1f5792">清晰断言 → spec → tickets</text>
+  <text x="76" y="692" font-size="12.5" fill="#5a6b7d">把“想要”磨成可交付的切片</text>
+  <text x="76" y="711" font-size="12.5" fill="#5a6b7d">先问清，再写对</text>
+
+  <!-- 第二栏：计划实施（绿色高亮） -->
+  <rect x="444" y="200" width="352" height="76" rx="18" fill="#d9f4e4" stroke="#55b77b" stroke-width="1.8"/>
+  <text x="620" y="231" text-anchor="middle" font-size="23" font-weight="700" fill="#146b3d">② 计划实施</text>
+  <text x="620" y="255" text-anchor="middle" font-size="13.5" fill="#2f8457">做硬、跑通、可重复</text>
+  <rect x="444" y="286" width="352" height="466" rx="18" fill="#e8f8ee" stroke="#55b77b" stroke-width="2.4"/>
+  <g font-size="16" font-weight="600" fill="#174c30">
+    <rect x="462" y="302" width="316" height="40" rx="12" fill="#ffffff" stroke="#a8ddbb" stroke-width="1.2"/>
+    <text x="480" y="328">Create Verification</text>
+    <rect x="462" y="351" width="316" height="40" rx="12" fill="#ffffff" stroke="#a8ddbb" stroke-width="1.2"/>
+    <text x="480" y="377">TDD</text>
+    <rect x="462" y="400" width="316" height="40" rx="12" fill="#ffffff" stroke="#a8ddbb" stroke-width="1.2"/>
+    <text x="480" y="426">Hand-off</text>
+    <rect x="462" y="449" width="316" height="40" rx="12" fill="#ffffff" stroke="#a8ddbb" stroke-width="1.2"/>
+    <text x="480" y="475">Bro</text>
+  </g>
+  <rect x="462" y="506" width="316" height="160" rx="16" fill="#ffffff" stroke="#6fc48d" stroke-width="1.5"/>
+  <text x="480" y="536" font-size="17" font-weight="700" fill="#146b3d">验证闭环</text>
+  <text x="480" y="566" font-size="13.5" font-weight="600" fill="#1b1f24">AI 写 → AI 跑 → AI 自查 → AI 修正</text>
+  <text x="480" y="592" font-size="13" fill="#4f6458">验证成为可重复执行的流程</text>
+  <text x="480" y="620" font-size="12.5" fill="#668574">不是一次性的动作，</text>
+  <text x="480" y="640" font-size="12.5" fill="#668574">而是可复跑的基础设施</text>
+
+  <!-- 第三栏：复盘审核 -->
+  <rect x="848" y="200" width="352" height="76" rx="18" fill="#ffeedd" stroke="#ecc497" stroke-width="1.5"/>
+  <text x="1024" y="231" text-anchor="middle" font-size="23" font-weight="700" fill="#9c4f14">③ 复盘审核</text>
+  <text x="1024" y="255" text-anchor="middle" font-size="13.5" fill="#b06a35">把错误留在环境里</text>
+  <rect x="848" y="286" width="352" height="466" rx="18" fill="#ffffff" stroke="#edd2b4" stroke-width="2"/>
+  <g font-size="16" font-weight="600" fill="#573a1e">
+    <rect x="866" y="302" width="316" height="40" rx="12" fill="#fffaf4" stroke="#f3ddc4" stroke-width="1.2"/>
+    <text x="884" y="328">Correct</text>
+    <rect x="866" y="351" width="316" height="40" rx="12" fill="#fffaf4" stroke="#f3ddc4" stroke-width="1.2"/>
+    <text x="884" y="377">Retro</text>
+    <rect x="866" y="400" width="316" height="40" rx="12" fill="#fffaf4" stroke="#f3ddc4" stroke-width="1.2"/>
+    <text x="884" y="426">No Prose</text>
+    <rect x="866" y="449" width="316" height="40" rx="12" fill="#fffaf4" stroke="#f3ddc4" stroke-width="1.2"/>
+    <text x="884" y="464">Improve Codebase Architecture</text>
+  </g>
+  <rect x="866" y="506" width="316" height="210" rx="16" fill="#fffaf4" stroke="#ecc497" stroke-width="1.5"/>
+  <text x="884" y="536" font-size="17" font-weight="700" fill="#9c4f14">倒金字塔约束</text>
+  <text x="884" y="566" font-size="13.5" font-weight="600" fill="#4b3320">架构 ＞ 类型 ＞ 自动化检查 ＞ 测试 ＞ 文档</text>
+  <text x="884" y="594" font-size="13" fill="#6d533a">顶部越重，底部越小</text>
+  <text x="884" y="620" font-size="13" fill="#6d533a">用系统约束替代反复提醒</text>
+  <text x="884" y="652" font-size="12.5" fill="#8a6f54">每往上一层，</text>
+  <text x="884" y="672" font-size="12.5" fill="#8a6f54">少依赖一次人的记性</text>
+
+  <!-- 三栏之间的流程箭头 -->
+  <g fill="none" stroke="#1b1f24" stroke-width="1.5" marker-end="url(#mapArrow)">
+    <path d="M396 356 H438"/>
+    <path d="M396 566 H438"/>
+    <path d="M800 356 H842"/>
+    <path d="M800 566 H842"/>
+  </g>
+
+  <!-- 底部：驾驭 AI 的核心思想 -->
+  <text x="56" y="808" font-size="21" font-weight="700" fill="#1b1f24">驾驭 AI 的核心思想</text>
+  <rect x="56" y="826" width="270" height="92" rx="18" fill="#eef6ff" stroke="#c9dff7" stroke-width="1.5"/>
+  <text x="191" y="879" text-anchor="middle" font-size="18" font-weight="700" fill="#1d3f5e">验证先行</text>
+  <rect x="342" y="826" width="270" height="92" rx="18" fill="#eaf8ef" stroke="#bfe2cd" stroke-width="1.5"/>
+  <text x="477" y="879" text-anchor="middle" font-size="18" font-weight="700" fill="#175439">约束优于提醒</text>
+  <rect x="628" y="826" width="270" height="92" rx="18" fill="#fff5e9" stroke="#f1d6b8" stroke-width="1.5"/>
+  <text x="763" y="879" text-anchor="middle" font-size="18" font-weight="700" fill="#7a4414">术语即能力</text>
+  <rect x="914" y="826" width="270" height="92" rx="18" fill="#f0f6fb" stroke="#cbdbe8" stroke-width="1.5"/>
+  <text x="1049" y="879" text-anchor="middle" font-size="18" font-weight="700" fill="#223f55">纠正即环境改进</text>
+
+  <!-- 底部一句话 -->
+  <text x="620" y="974" text-anchor="middle" font-size="20" font-weight="700" fill="#1b1f24">把需求问清，把验证做硬，把纠错变成环境改进。</text>
+</svg></div>
+        </div>
+        <figcaption><strong>怎么读：</strong>从左到右是一条默认路线，不是一道闸门。现实里你会来回走：先 grilling，再 spec；写两行代码发现不对，又回去 grill 一个新分支。底部四条才是判断标准。</figcaption>
+      </figure>
+
+      <p>三栏分别回答三个不同的问题：</p>
+
+      <ul>
+        <li><strong>需求设计：</strong>poteto 的 <code>/in-your-own-words</code>、<code>/reframe</code>、<code>/sharpen</code> 负责把模糊的“想要”磨成清晰的断言；Matt 的 <code>/grill-me</code>、<code>/grill-with-docs</code> 负责反向审问，<code>/to-spec</code> 把已经聊清的内容收敛成 spec，<code>/to-tickets</code> 再切成声明阻塞关系的 tracer-bullet tickets。</li>
+        <li><strong>计划实施（绿色高亮）：</strong>把验证做成能重复跑的基础设施（Create Verification），测试先行（TDD），交付时能交接（Hand-off、Bro），最后让“AI 写 → AI 跑 → AI 自查 → AI 修正”跑成闭环。验证不是一次性的动作，而是一条可重复执行的流程。</li>
+        <li><strong>复盘审核：</strong>poteto 的 <code>/correct</code> 从历史里找“错误类”；Matt 的 <code>/retro</code> 把一次会话的教训转成对 agent 环境的改进，<code>/improve-codebase-architecture</code> 定期扫描架构，<code>/no-prose</code> 删掉没用的说明。底层的倒金字塔约束回答“修在哪一层”。</li>
+      </ul>
+
+      <h3>最值得先用的 14 个 skill</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>阶段</th><th>skill</th><th>来源</th><th>它解决什么</th></tr></thead>
+          <tbody>
+            <tr><td>需求设计</td><td><code class="cmd">/in-your-own-words</code></td><td>pstack</td><td>动手前让 AI 复述目标、问题与完成标准。</td></tr>
+            <tr><td>需求设计</td><td><code class="cmd">/reframe</code></td><td>pstack</td><td>给出 8–12 个专家术语，重写你的模糊描述。</td></tr>
+            <tr><td>需求设计</td><td><code class="cmd">/sharpen</code></td><td>pstack</td><td>把 prompt 改得更深而不是更大，只改写不执行。</td></tr>
+            <tr><td>需求设计</td><td><code class="cmd">/grill-me</code> / grilling</td><td>Matt</td><td>让 AI 一轮轮审问你，每个问题都带推荐答案，直到决策树没有分支。</td></tr>
+            <tr><td>需求设计</td><td><code class="cmd">/grill-with-docs</code></td><td>Matt</td><td>边审问边把术语写进 <code>GLOSSARY.md</code>、把决策写成 ADR。</td></tr>
+            <tr><td>需求设计</td><td><code class="cmd">/to-spec</code> / <code class="cmd">/to-tickets</code></td><td>Matt</td><td>把已有对话收敛成 spec，再拆成带阻塞关系、可独立交付的 ticket。</td></tr>
+            <tr><td>计划实施</td><td><code class="cmd">/create-verification-skill</code></td><td>pstack</td><td>给项目写一份能重复执行的验收剧本：启动、驱动、证据、清理。</td></tr>
+            <tr><td>计划实施</td><td><code class="cmd">/matt-tdd</code>（TDD）</td><td>Matt</td><td>红 → 绿 → 重构，用垂直切片做集成测试。</td></tr>
+            <tr><td>计划实施</td><td><code class="cmd">/handoff</code></td><td>Matt</td><td>把当前会话压缩成下一任 agent 能接手的交接文档。</td></tr>
+            <tr><td>计划实施</td><td><code class="cmd">/bro</code></td><td>pstack</td><td>用不带行话的大白话同步进展。</td></tr>
+            <tr><td>复盘审核</td><td><code class="cmd">/correct</code></td><td>pstack</td><td>从历史里找“错误类”，能改结构就不写规则。</td></tr>
+            <tr><td>复盘审核</td><td><code class="cmd">/retro</code></td><td>Matt</td><td>复盘一次会话，把改进落到 agent 的环境。</td></tr>
+            <tr><td>复盘审核</td><td><code class="cmd">/improve-codebase-architecture</code></td><td>Matt</td><td>扫描可加深的模块，生成可视化 HTML 报告，再逐项审问。</td></tr>
+            <tr><td>复盘审核</td><td><code class="cmd">/no-prose</code></td><td>pstack</td><td>删掉能用代码、类型、lint 或测试强制的说明文字。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-note">
+        <div class="callout-label">四条底层判断</div>
+        <p><strong>验证先行</strong>：没有可复跑的证据不算完成。<strong>约束优于提醒</strong>：同一个错第二次，改架构、类型或测试，不写更多句子。<strong>术语即能力</strong>：一个准确的词能压缩一段模糊描述。<strong>纠正即环境改进</strong>：每次纠正都要在环境里留下一个检查。</p>
+      </div>
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/grill-me</code>：让 AI 审问你，把问答题变成选择题；<code class="cmd">/grill-with-docs</code>：审问并留下 GLOSSARY / ADR；<code class="cmd">/to-spec</code>、<code class="cmd">/to-tickets</code>：把共识收敛成 spec 和 tickets；<code class="cmd">/poteto-mode</code>：把整段流程交给 pstack 的 playbook 路由。</p>
+      </div>
+    </section>
+
+    <section class="section" id="rules">
+      <header class="sec-head">
+        <div class="sec-no">02</div>
+        <div>
+          <p class="kicker">The Counterintuitive Part</p>
+          <h2>规则越多，AI 反而越不听话</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 低</span></div>
+        <p>你需要知道：很多团队会写一份 <code>AGENTS.md</code> 或 <code>.cursor/rules</code>，把“我们这里怎么写代码”告诉 AI。这类文件通常叫<strong>规则文件</strong>，每个会话都会占用一部分上下文。</p>
+        <p>本节新词：<strong>指令遵循</strong>（模型按规则行事的能力）、<strong>上下文稀释</strong>（无关信息越多，关键信息越不显眼）。</p>
+      </div>
+
+      <p class="lead">
+        大多数人的第一反应是：AI 不听话？那就多写点规则。poteto 的观察正好相反：
+        <em>规则写得太长，AI 反而更容易漏掉真正重要的那几条。</em>
+      </p>
+
+      <p>
+        这篇中文报道里给了一组很直观的对比：规则文件只有 <strong>50 行</strong>时，模型对规则的遵循率大约是 <strong>94%</strong>；
+        写到 <strong>400 行</strong>，遵循率反而掉到 <strong>71%</strong>。报道还提到，Claude Code 把系统提示词砍掉 80% 后，编码跑分并没有下降；
+        而按“提示词瘦身”的思路整理之后，token 消耗减少了 <strong>43%</strong>，任务完成率反而提升了 <strong>30%</strong>。
+      </p>
+
+      <figure class="figure">
+        <div class="figure-head"><span class="figure-title">Figure 02 · 规则长度与遵循率</span><span class="figure-title">据中文报道</span></div>
+        <div class="diagram-card">
+          <div class="bar-chart" role="img" aria-label="50 行规则遵循率约 94%，400 行规则遵循率约 71%">
+            <div class="bar-row"><span class="bar-label">50 行规则</span><div class="bar-track"><span class="bar-fill" style="width:94%"></span></div><b>94%</b></div>
+            <div class="bar-row"><span class="bar-label">400 行规则</span><div class="bar-track"><span class="bar-fill warn" style="width:71%"></span></div><b class="warn">71%</b></div>
+          </div>
+          <p class="diagram-sub" style="margin-top:14px;margin-bottom:0">不是“规则没用”，而是规则有边际收益递减：超过某个长度，每多写一条，都在稀释别的条目。</p>
+        </div>
+        <figcaption><strong>怎么读：</strong>这不是精确的实验曲线，而是一个方向性信号。规则的价值不在于“覆盖多少情况”，而在于“关键时刻能不能被想起来”。</figcaption>
+      </figure>
+
+      <p>为什么会这样？至少有三个机制：</p>
+
+      <ol>
+        <li><strong>规则会互相打架。</strong>“保持简单”和“考虑所有边界情况”同时出现，模型只能自己猜哪条优先。</li>
+        <li><strong>很多规则不可执行。</strong>“写干净的代码”没有验收标准；“函数不要超过 30 行”可以检查。前者是愿望，后者是约束。</li>
+        <li><strong>规则越长，越像背景噪音。</strong>模型不是逐条查表的编译器。它读到的是一整片语气，关键的那句“不要直接调数据库”很容易被淹没。</li>
+      </ol>
+
+      <div class="analogy">
+        <div class="analogy-label">换个说法</div>
+        <p>这就像给新同事一本 400 页的《员工手册》。他真正需要的，可能只是门口那张写着“客户数据不能出内网”的纸条，以及一条提交时自动拦截的检查。前者靠自觉，后者靠结构。</p>
+      </div>
+
+      <p>
+        Matt Pocock 补了同一枚硬币的另一面：<strong>规则文件会腐烂</strong>。代码库早就绕开了某个坑，规则还在；提示词里那条“不要用 X”只会变成噪声。
+        他的建议是定期把规则拿给 agent 验证是否仍然成立，并随着代码变好不断缩短它——能由类型、lint、测试强制的，就不要留在文字里。
+        这和 poteto 的“倒金字塔约束”是同一个方向：<strong>架构 ＞ 类型 ＞ 自动化检查 ＞ 测试 ＞ 文档</strong>，越往上越难绕过，越往下越容易变成反复提醒。
+      </p>
+
+      <p>
+        所以 poteto 的忠告不是“多写规则”，而是反过来：
+        <strong>先什么都别装，直接观察它在你的项目里怎么失败。</strong>
+        这篇报道引用她的原话：<em>start with nothing. don't download any plugins or skills. no AGENTS.md either. just prompt and observe the failure modes.</em>
+        先看见失败，再决定要不要为这个失败写一条规则，或者干脆改代码让它不可能发生。
+      </p>
+
+      <div class="quote-note">
+        <p>“先别下载任何插件或 skill，也别写 AGENTS.md。就直接提示，观察它怎么失败。”</p>
+        <cite>— 中文报道中转述的 poteto 建议</cite>
+      </div>
+
+      <p>
+        这也解释了为什么下一节要先讲“复述目标”。如果 AI 连你要什么都没对齐，写再多规则也只是在错误的方向上加约束。
+      </p>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p>这一章本身没有对应的 slash 命令——它解释的是“为什么写更多规则会失败”。它的答案落在第 08 章的结构化修正：<code class="cmd">/correct</code> 把错误类外置成检查，<code class="cmd">/no-prose</code> 删掉无用的 agent 说明；背后的原则是 <code class="cmd">encode lessons in structure</code>。</p>
+      </div>
+    </section>
+
+    <section class="section" id="restate">
+      <header class="sec-head">
+        <div class="sec-no">03</div>
+        <div>
+          <p class="kicker">Align Before You Act</p>
+          <h2>动手前，先让 AI 复述目标</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 无</span></div>
+        <p>你需要知道：<strong>需求对齐</strong>是工程里最常见的动作——在动手之前，先确认“我们解决的是同一个问题”。对人也一样，对 AI 也一样。</p>
+        <p>本节新词：<strong>完成标准</strong>（一个能通过或失败的检查）、<strong>反向采访</strong>（让 AI 一次问一个问题，把模糊需求问清楚）。</p>
+      </div>
+
+      <p class="lead">
+        AI 最常见的失败，不是“不会写代码”，而是<strong>很自信地解决了另一个问题</strong>。
+        人在这种情况下会先问一句“你确定我说的是这个意思吗”；对 AI，这句话可以直接写进提示词。
+      </p>
+
+      <p>
+        她常用的开场白只有一句：
+      </p>
+
+      <div class="quote-note">
+        <p>“用你自己的话复述：你认为我的目标是什么，我想解决的问题是什么。”</p>
+        <cite>— restate in your own words what you think my goals are and what the problem i'm trying to solve is</cite>
+      </div>
+
+      <p>
+        注意，这不是让 AI 重复你的原话，而是让它<strong>用自己的话重建问题</strong>。
+        重建的过程中，误解会暴露出来。此时纠正一句话，比等它改完三百行代码再返工便宜得多。
+      </p>
+
+      <div class="chat-grid">
+        <div class="chat-card bad">
+          <div class="chat-head"><span>模糊指令</span><span>你</span></div>
+          <p class="said">“把登录页优化一下。”</p>
+          <p class="chat-note">AI 只能猜：换配色？改布局？加快加载？还是修“登录后偶尔跳回首页”？四个方向，四套改法。</p>
+        </div>
+        <div class="chat-card good">
+          <div class="chat-head"><span>先对齐</span><span>你</span></div>
+          <p class="said">“登录后偶尔会跳回首页。先别改代码，复述你认为我的目标、问题和完成标准。”</p>
+          <p class="chat-note">AI 会先说出它的理解。你只需要回一句“对，但漏了：只在 token 过期时发生”，方向就校准了。</p>
+        </div>
+      </div>
+
+      <p>
+        这位中文作者还提到一个更好用的变体：<strong>让 AI 反向采访你</strong>。
+        不是它猜，而是它问；一次只问一个问题，问清楚你“怎么做决策、从哪里拿信息、怎么验收、什么时候该停下来求助”。
+        这比一次性写一大段需求更接近真实的工作方式：工程师之间也是通过追问把模糊需求磨清楚的。
+      </p>
+
+      <p>
+        poteto 的“复述”解决的是“我们说的是不是同一个问题”；Matt Pocock 的 <code>/grill-me</code> 则把对齐再往前推一步：<strong>不是让 AI 猜，而是让 AI 反过来审问你</strong>。
+        它沿着决策树一条分支一条分支地走，每轮把 frontier 上的问题一起问出来，每个问题编号、附上推荐答案。你面对的不是空白输入框，而是一道道带 A/B 选项的选择题。
+      </p>
+
+      <p>
+        Matt 的 skill 描述写得很硬：<em>Interview me relentlessly about every aspect of this plan until we reach a shared understanding.</em>
+        问的不是“你还有什么想法”，而是“缓存策略选 A 还是 B？如果选 B，过期时间取 5 分钟还是 1 小时？我推荐 A，因为……”。
+        更重的一版是 <code>/grill-with-docs</code>：审问的同时调用 <code>domain-modeling</code>，遇到新术语就写进 <code>GLOSSARY.md</code>，遇到难以撤回的决策就写成 ADR。下一轮对话不必重新解释“什么算一次有效读取”，因为定义和决定都已经落在文件里。
+      </p>
+
+      <p>
+        当你有十几个项目同时跑，最贵的不是写代码，而是<strong>重新进入上下文</strong>。
+        pstack 里有一个很轻的 skill 叫 <code>/bro</code>，专门做“用大白话把我漏掉的进展讲一遍”。她给的例子是：
+      </p>
+
+      <div class="code-block">
+        <div class="code-head"><span>/bro · 快速同步</span><span>plain language</span></div>
+        <pre>/bro catch me up on everything since my last message,
+and if there are any action items for me,
+give me enough context (exec summary) to make a call</pre>
+      </div>
+
+      <p>
+        这句话解决的是一个很具体的痛点：你离开两个小时，回来看到二十条消息和三个分支，不知道从哪看起。
+        你要的不是完整聊天记录，而是一页“exec summary”：发生了什么、现在卡在哪、需要你做什么决定。
+      </p>
+
+      <div class="callout callout-note">
+        <div class="callout-label">可操作的一步</div>
+        <p>下一次给 AI 派任务，先只发这一句：<strong>“先复述你认为我的目标、问题和完成标准，别改代码。”</strong> 看它说对没有。说对了再放行；说错了，你刚刚用 30 秒避免了一次错误重构。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/in-your-own-words</code>：只做“复述目标和问题”，不动手；<code class="cmd">/bro</code>：把 AI 的最后一条回复换成不带行话的大白话；<code class="cmd">/ketchup</code>：补上“上次对话到现在发生了什么”并列出等你拍板的事；<code class="cmd">/recall</code>：在旧话题开新会话前，先重建上下文；<code class="cmd">/grill-me</code>：让 Matt 的 grilling 反过来审问你；<code class="cmd">/grill-with-docs</code>：边审问边写术语表和 ADR；<code class="cmd">/sharpen</code>、<code class="cmd">/reframe</code>：先把 prompt 和用词磨准（下一章细讲）。</p>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <header class="sec-head">
+        <div class="sec-no">04</div>
+        <div>
+          <p class="kicker">Vocabulary Is Leverage</p>
+          <h2>你能要到什么，取决于你会不会说</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 低</span></div>
+        <p>你需要知道：<strong>提示词</strong>不是“咒语”，它更像一份工作 brief。brief 里最重要的不是字数，而是目标、约束和验收标准。</p>
+        <p>本节新词：<strong>hitstop</strong>（顿帧，游戏中打击瞬间的短暂停顿）、<strong>optimistic UI</strong>（乐观更新，先改界面再等服务器确认）、<strong>reframe</strong>（换一套更专业的说法）。</p>
+      </div>
+
+      <p class="lead">
+        这篇报道里最扎心的一句话，是 poteto 说自己：
+        <em>“我缺乏描述我想要的东西的词汇。”</em>
+        紧接着是第二句：<em>“去学新词。你只能要到你能想象的东西。”</em>
+      </p>
+
+      <p>
+        很多人把“词汇量”理解成“会背术语”。不是。词汇在这里的作用是<strong>压缩信息</strong>：
+        一个准确的词，能替掉一段模糊的描述，让 AI 知道该往哪个方向用力。
+      </p>
+
+      <p>
+        比如你觉得一个按钮“点下去有点肉”。这句话人和 AI 都只能猜。把它往下拆：
+      </p>
+
+      <div class="ladder" role="img" aria-label="从感受到可验收标准的四层表达">
+        <div class="ladder-step">
+          <span class="ladder-no">01</span>
+          <div><h4>感受</h4><p>“这个按钮点下去不够跟手，有点肉。”</p></div>
+        </div>
+        <div class="ladder-step">
+          <span class="ladder-no">02</span>
+          <div><h4>行为</h4><p>“按下后先保持按下的视觉状态 80 毫秒，再用 120 毫秒回弹，不要立刻恢复。”</p></div>
+        </div>
+        <div class="ladder-step">
+          <span class="ladder-no">03</span>
+          <div><h4>术语</h4><p><span class="word">hitstop（顿帧）</span>：打击瞬间故意停一下，让动作有重量感。一个词，替代上一整段。</p></div>
+        </div>
+        <div class="ladder-step">
+          <span class="ladder-no">04</span>
+          <div><h4>验收</h4><p>“60fps 下，从按下到出现视觉反馈不超过 1 帧；连续点 10 次，按钮不抖动、不卡在按下态。”</p></div>
+        </div>
+      </div>
+
+      <p>
+        再比如“保存之后不要闪一下”。产品经理的直觉是“别闪”，工程师的说法是
+        <strong>optimistic UI</strong>：先把界面改成成功态，请求在后台跑；失败了再回滚，并给一个明确的错误提示。
+        会这个词，你就能把“别闪”升级成一套可讨论的交互方案：什么时候乐观、失败了怎么回滚、回滚时要不要阻止用户继续操作。
+      </p>
+
+      <div class="two-col">
+        <div>
+          <h4>模糊说法</h4>
+          <p>“把设置页做好看一点。”<br>“让搜索快一点。”<br>“这个动画自然一些。”</p>
+          <p class="mini-note">AI 只能给一个平均答案。方向对不对，全靠运气。</p>
+        </div>
+        <div>
+          <h4>带词汇的说法</h4>
+          <p>“设置项按风险分组，危险操作放最后，用 destructive 样式。”<br>“首屏搜索走本地索引，输入到结果 P95 小于 100ms。”<br>“用 ease-out，180ms，不要回弹。”</p>
+          <p class="mini-note">每个词都对应一个可查、可试、可验收的方向。</p>
+        </div>
+      </div>
+
+      <p>
+        但术语不是越深越好。它的价值在于<strong>你和 AI 共享同一个压缩包</strong>。
+        如果你自己也不确定这个词的含义，先让 AI 解释，再决定用不用。术语是给协作者用的，不是给搜索框用的。
+      </p>
+
+      <h3>共享语言：Matt 的 GLOSSARY 与 ADR</h3>
+
+      <p>
+        poteto 让“你说得清”，Matt Pocock 让“团队记得住”。他的 <code>/grill-with-docs</code> 会在审问的同时调用 <code>domain-modeling</code>：
+        把领域术语写进项目根的 <code>GLOSSARY.md</code>（是什么、不是什么、边界在哪），把难以撤回的架构与产品决策写成 <strong>ADR</strong>（Architecture Decision Record）。
+        这样，一次对话结束时留下的不只是一份共识，还有一份下一位工程师、下一个 agent 能直接读的定义。
+      </p>
+
+      <p>
+        这和“术语即能力”是同一件事的两个尺度：一个词先在对话里压缩信息，再被写进文件固定下来；之后每个人、每个 agent 都从同一个定义出发。
+        他的 <code>writing-for-agents</code> 也服务于同一目标——写 <code>AGENTS.md</code> 和 skill 文档时，让文字可执行、可验证，而不是抒情。
+      </p>
+
+      <h3>目标，而不是步骤</h3>
+
+      <p>
+        报道里还有一个很妙的类比：<strong>苹果派</strong>。
+        你想吃苹果派，应该告诉 AI“做一个苹果派”，而不是“先拿刀，再削苹果，再擀面皮”。
+        后者是过程，前者是目标。过程写死了，AI 就失去了根据实际情况调整的能力；目标写清了，它反而能自己找路。
+      </p>
+
+      <p>
+        这也是那个反直觉实验的解释。报道的作者做过一组对照：第一组用一段堆满技术要求和开发步骤的长提示词，
+        AI 没怎么规划就直接开写，最后产出 <strong>8,300 多行</strong>代码，页面简陋、还翻了车；
+        第二组只用了 <strong>5 行</strong>，交代最终目标和调研工具，AI 反而主动先规划，写出近 <strong>13,000 行</strong>，一次跑通。
+        差别不在提示词长短，而在第一组替 AI 做完了规划，第二组只给了目标和边界。
+      </p>
+
+      <div class="callout callout-warn">
+        <div class="callout-label">别误读</div>
+        <p>这不是“提示词越短越好”。5 行能成，是因为它把目标、工具和边界说清了，把规划留给了 AI；长提示词失败，是因为它把步骤写死，替 AI 做完了本该它自己做的决定。<strong>要压缩的是越俎代庖的步骤，不是必要的信息。</strong></p>
+      </div>
+
+      <p>
+        pstack 里有两个 skill 专门补“词汇”：
+      </p>
+
+      <ul>
+        <li><code>/reframe</code>：你描述一个模糊需求，它给你 <strong>8–12 个更专业的说法</strong>，按“哪个词最能提升结果”排序；再给真实项目、文章和相邻领域的类比。你挑一个，重写需求。</li>
+        <li><code>/sharpen</code>：不是把 prompt 写长，而是写深。它会问：顶尖专家会多做哪四件事？哪些选择必须靠原型才能定？哪些属于产品口味，必须留给人？</li>
+      </ul>
+
+      <p>
+        <code>/sharpen</code> 有一条很重要的纪律：<strong>它只重写 prompt，不执行任务。</strong>
+        先把需求磨清楚，再让另一个 agent 动手。否则你会在“边做边改需求”的循环里，把返工当成迭代。
+      </p>
+
+      <div class="analogy">
+        <div class="analogy-label">一句话记住</div>
+        <p>不要告诉 AI“先削苹果”。告诉它“我要苹果派”，再告诉它“不要放肉桂，因为家里有人过敏”。前者是过程，后者是目标加约束。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/reframe</code>：给 8–12 个专家术语并重写你的描述；<code class="cmd">/sharpen</code>：在不放大任务的前提下，把 prompt 改写成顶级专业者会要的版本；<code class="cmd">/grill-with-docs</code>：审问时把术语和决策写进 GLOSSARY / ADR；<code class="cmd">/technical-writing</code>：当你写的产物是 README、RFC、PR 描述或文档时，上写作标准。</p>
+      </div>
+    </section>
+
+    <section class="section" id="understand">
+      <header class="sec-head">
+        <div class="sec-no">05</div>
+        <div>
+          <p class="kicker">Read Before You Write</p>
+          <h2>先理解，再动手</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 中</span></div>
+        <p>你需要知道：真实项目里，改一行代码之前通常要知道三件事——<strong>它现在怎么跑</strong>、<strong>它为什么长这样</strong>、<strong>改完会影响谁</strong>。这三件事合起来叫“上下文”。</p>
+        <p>本节新词：<strong>调用链</strong>（谁调用谁、数据怎么流）、<strong>回归</strong>（改 A 弄坏了原本正常的 B）、<strong>根因</strong>（真正导致问题的那个原因）。</p>
+      </div>
+
+      <p class="lead">
+        “先理解再改”听起来像废话。但 agent 最危险的地方，恰恰是它<strong>不需要理解也能写出看起来对的代码</strong>。
+        它能顺着你的描述补出一个合理的故事，然后在这个故事上改出一版能编译的 diff。
+      </p>
+
+      <p>
+        pstack 把“理解”拆成三个不同的问题。它们不是三个命令的清单，而是三种看代码的镜头：
+      </p>
+
+      <div class="pipeline p3">
+        <div class="step">
+          <span class="step-no">01</span>
+          <h4><code>/how</code> · 它现在怎么跑</h4>
+          <p>让一个只读的子代理把运行时链路讲清楚：入口在哪、数据经过哪些类型、哪里是隐式约定、哪里有坑。</p>
+          <span class="step-note">产出：一张能走的调用链</span>
+        </div>
+        <div class="step">
+          <span class="step-no">02</span>
+          <h4><code>/why</code> · 它为什么长这样</h4>
+          <p>从 commit、PR 讨论和 issue 里找原因。必须引用记录；推断要标注；记录没回答的，要明说“不知道”。</p>
+          <span class="step-note">产出：一部决策史，不是猜测</span>
+        </div>
+        <div class="step">
+          <span class="step-no">03</span>
+          <h4><code>/teach</code> · 把它讲成一张图</h4>
+          <p>把 how 和 why 串起来，从最小模型开始，一层层加细节。每加一层，都对应一个真实问题。</p>
+          <span class="step-note">产出：你能复述的因果链</span>
+        </div>
+      </div>
+
+      <p>
+        <code>/how</code> 像让一个资深工程师带你走一遍系统。它不是把文件内容全倒给你，而是回答“如果我要改这里，必须先知道什么”。
+        <code>/why</code> 更像考古：代码是结果，历史才是原因。为什么这里有一个看似多余的延迟？为什么这个接口不能改成批量？
+        答案常常在三个月前的一次故障复盘里，而不是在当前代码的注释里。
+      </p>
+
+      <p>
+        <code>/teach</code> 是两者的合流。它要求 AI 用<strong>逐张搭起来的图</strong>讲，而不是一大段术语。
+        这和“让 AI 解释代码”不一样：解释可以堆细节，教学必须建立顺序。能建立顺序，才说明它真的理解了因果。
+      </p>
+
+      <h3>Matt 的补位：research 与 ask-matt</h3>
+
+      <p>
+        pstack 的 <code>/how</code> 和 <code>/why</code> 主要回答“这个仓库现在怎样、为什么”。Matt 的
+        <code class="cmd">/research</code> 补的是另一面：对着高可信的一手来源查外部事实、API 或资料，把结论和引用写成仓库里的一份 Markdown；
+        <code class="cmd">/ask-matt</code> 则是在 Matt 的 skill 之间帮你路由，什么时候该 grill、该写 spec、该做诊断。
+      </p>
+
+      <h3>一个例子：重复通知</h3>
+
+      <p>
+        假设用户投诉“偶尔会收到两条一样的通知”。一个常见的 AI 修法是加一个布尔标记：
+        <code>if (alreadyNotified) return;</code>。这能让复现步骤暂时不出现，但它没有回答“为什么会产生第二条”。
+      </p>
+
+      <p>
+        用三个镜头走一遍：
+      </p>
+
+      <ul>
+        <li><strong>how：</strong>通知发送在一个重试循环里。每次重试都会重新构造通知，而不是重发同一条。</li>
+        <li><strong>why：</strong>这个重试上限是 5 次，是两年前为了对付某个不稳定的供应商加的；当时的 PR 里写了“只重试发送，不重试构造”，但代码后来被重构过一次，约束丢了。</li>
+        <li><strong>teach：</strong>把“重试”和“通知构造”画成两条线，会发现它们本来应该独立：重试的是网络发送，不是业务事件。</li>
+      </ul>
+
+      <p>
+        根因于是清楚了：<strong>通知没有幂等键</strong>。重试本身不是问题，重复“产生”通知才是。
+        正确的修法不是禁止重试，也不是加一个全局标记，而是让每条通知带一个稳定的幂等键，服务端按 key 去重。
+        这样既保留了重试的可靠性，又不会重复打扰用户。
+      </p>
+
+      <div class="callout callout-note">
+        <div class="callout-label">顺序很重要</div>
+        <p>先让 AI 交一张“系统怎么跑”的图，再让它交 diff。图里如果有一块它说不清，那块就是最可能藏回归的地方。</p>
+      </div>
+
+      <div class="analogy">
+        <div class="analogy-label">换个说法</div>
+        <p>改代码像修水管。你可以不看墙里的走向，直接换掉露出来的那截；但如果漏点在上游，换十次龙头也没用。<code>/how</code> 是看走向，<code>/why</code> 是查当初为什么这么走，<code>/teach</code> 是让师傅把整条水路讲给你听。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/how 这段怎么跑</code>：运行时链路与关键类型；<code class="cmd">/why 为什么这样</code>：从 commit / PR 讨论 / issue 找原因，缺记录就承认不知道；<code class="cmd">/teach 讲给我听</code>：把 how 和 why 串成一层层加细节的图；<code class="cmd">/recall 我之前做到哪</code>：从旧聊天与共享记录重建上下文；Matt 的 <code class="cmd">/research 查这个问题的资料</code>：面向外部一手来源，把结论和引用写成仓库文档。</p>
+      </div>
+    </section>
+
+    <section class="section" id="design">
+      <header class="sec-head">
+        <div class="sec-no">06</div>
+        <div>
+          <p class="kicker">Design by Experiment</p>
+          <h2>设计不是写计划，是让方案跑起来</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 中</span></div>
+        <p>你需要知道：<strong>设计空间</strong>是“所有可能做法”的集合。工程师常犯的错，是想到第一个方案就开始写，而不是先看看还有没有第二种形状。</p>
+        <p>本节新词：<strong>arena</strong>（候选方案竞技场）、<strong>swarm</strong>（分片并行的 agent 群）、<strong>interrogate</strong>（红队审问）、<strong>worktree</strong>（同一仓库的独立工作目录）。</p>
+      </div>
+
+      <p class="lead">
+        pstack 本身至今没有“规划”这个 skill，这是故意的。它的立场很硬：
+        <em>最好的规格说明是代码本身。</em>
+        一份没有跑过的计划，读起来再顺，也只是关于设计的散文。
+        但这次更新之后，“计划”这一环由 Matt 的 <code>/to-spec</code> 和 <code>/to-tickets</code> 补上了——
+        他们要的不是一份躺在文档里的计划，而是一份被切到可独立交付、能逐张验证的契约。
+      </p>
+
+      <p>
+        这不是说不要想。而是说，设计应该尽量变成<strong>可运行的比较</strong>：两个形状，各写一点，跑一下，看哪个在真实约束下更稳。
+        争论“哪种架构更好”很容易；让两种架构各跑一组测试，答案会自己浮出来。
+      </p>
+
+      <div class="boundary-grid">
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4><code>/architect</code> · 先定形状</h4>
+          <p>在跨模块改代码之前，先画出<strong>两条不同的形状</strong>：调用方怎么用、关键类型长什么样、边界划在哪。它不写实现，只把选择摆到桌面上。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4><code>/arena</code> · 让候选比赛</h4>
+          <p>同一个 prompt 跑出多个候选，用同一套 rubric 评；裁判尽量来自<strong>另一个厂商的模型</strong>，避免自己评自己。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4><code>/swarm</code> · 让工作分片</h4>
+          <p>把任务切成互不依赖的片，每个 worker 在自己的 worktree 里做，最后只交回 <strong>PASS / ISSUES / BLOCKED</strong> 和证据。</p>
+        </div>
+        <div class="boundary-card">
+          <span class="bc-dot bc-dot-ok"></span>
+          <h4><code>/interrogate</code> · 让对手拆台</h4>
+          <p>派一个“对手”专门找这个 diff 会怎么坏。只有<strong>实际运行能复现</strong>的发现才算数；它只报告，不修。</p>
+        </div>
+      </div>
+
+      <h3>arena：不是选最喜欢的，是选最能活的</h3>
+
+      <p>
+        很多人用多个模型的方式，是“这个方案 A 模型写，那个方案 B 模型写，然后我挑一个顺眼的”。
+        这当然比只用一个好，但它仍然靠感觉。arena 把感觉换成流程：
+      </p>
+
+      <div class="pipeline p5">
+        <div class="step">
+          <span class="step-no">01</span>
+          <h4>同一个 prompt</h4>
+          <p>目标、约束、验收标准完全一致，避免“候选 A 拿到的题更简单”。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">02</span>
+          <h4>多个候选</h4>
+          <p>不同模型或不同思路各写一版，保留完整 diff，不提前合并。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">03</span>
+          <h4>跨厂商评审</h4>
+          <p>用另一家的模型按同一套 rubric 打分，减少同源偏好。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">04</span>
+          <h4>选基线 + 嫁接</h4>
+          <p>选一个整体最稳的做 base，把其他候选里更好的局部移植过来。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">05</span>
+          <h4>重新验证</h4>
+          <p>嫁接后的版本不是“自然更好”，必须重新跑一遍完整证据链。</p>
+        </div>
+      </div>
+
+      <p>
+        arena 的关键不是“多”，而是<strong>可比</strong>。如果每个候选拿到的需求不一样、验收不一样，最后只是在收集风格偏好。
+        另外，裁判也可能犯错，所以最终仍要回到可执行的检查：测试、截图、基准数字。
+      </p>
+
+      <h3>swarm：并行不是同时开很多窗口</h3>
+
+      <p>
+        swarm 听起来像“放一群 agent 同时干活”。真正难的是切分：切得不好，它们会在同一个文件上互相覆盖，或者做出彼此不兼容的假设。
+        所以 pstack 要求每个 worker 有自己的 worktree，任务按独立决策边界切，最后只回一份汇总，而不是把所有日志倒回主线程。
+      </p>
+
+      <p>
+        它还有一个很工程化的返回格式：<strong>PASS / ISSUES / BLOCKED</strong>。
+        PASS 要带证据，ISSUES 要能复现，BLOCKED 要说清缺什么。这样主线程不需要读每个 worker 的完整过程，也能做合并决策。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>工具</th><th>什么时候用</th><th>你拿到什么</th></tr></thead>
+          <tbody>
+            <tr><td><code>/architect</code></td><td>要跨模块、跨服务，或调用方会受影响</td><td>两种可选形状 + 类型/边界建议</td></tr>
+            <tr><td><code>/arena</code></td><td>有几个独立方案，难靠讨论定胜负</td><td>可比候选 + 跨厂商评审 + 嫁接版</td></tr>
+            <tr><td><code>/swarm</code></td><td>任务能切成互不依赖的片，且覆盖比深度更重要</td><td>每片的结果与证据 + 一份汇总</td></tr>
+            <tr><td><code>/interrogate</code></td><td>diff 已经写好，想知道它会怎么坏</td><td>只含可复现问题的风险清单</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        还有一个反常识的做法：<strong>共享代码先写 README 或教程，再写实现。</strong>
+        因为教程强迫你站在调用者的位置。如果一段示例代码写不顺，通常不是文档能力问题，而是 API 还没设计好。
+        计划也一样：它的价值在约束执行，不在替代设计。先让形状跑起来，最后再把计划写下来。
+      </p>
+
+      <h3>补上计划：Matt 的 spec 与 tickets</h3>
+
+      <p>
+        Matt 的流水线恰好接在这里。先 <code>/grill-me</code> 把问题问干净（必要时用 <code>/grill-with-docs</code> 把术语和决策写进 GLOSSARY / ADR），再 <code>/to-spec</code> 把<strong>已经发生的对话和代码</strong>收敛成 spec——它不是再采访你一轮，而是把散落的共识整理成能交付的规格，发布到 issue tracker。
+        接着 <code>/to-tickets</code> 把 spec 切成 <strong>tracer-bullet</strong> 式的垂直切片：每张 ticket 都能独立交付、都能单独验证，并显式声明自己阻塞谁。
+      </p>
+
+      <p>
+        这和 pstack 的“先让形状跑起来”并不冲突：spec 只是把“要验证什么”说清楚，tickets 让并行实施有了依赖图；真正的设计判断仍然靠 <code>/architect</code>、<code>/arena</code>、<code>/prototype</code> 和 <code>/improve-codebase-architecture</code> 这些跑得起来的实验。
+        还要配置好 <code>/setup-matt-pocock-skills</code>：它把仓库的 issue tracker、triage 标签和领域文档布局设定下来，后面的 to-spec、to-tickets、implement-spec 才不会各说各话。
+      </p>
+
+      <div class="callout callout-note">
+        <div class="callout-label">一条纪律</div>
+        <p>不要爱上第一个设计。第一个方案通常只是“最容易从你脑子里长出来的那个”，不是“在约束下最稳的那个”。至少让第二个形状存在，再决定。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/architect</code>：先画两种结构再写代码；<code class="cmd">/arena</code>：多个候选并行做同一 brief，选出能活的并嫁接优点；<code class="cmd">/swarm</code>：并行切片 / 覆盖 / 竞速；<code class="cmd">/interrogate</code>：多模型对手真跑来找到漏洞；<code class="cmd">/figure-it-out</code>：没有现成 playbook 的大迁移、多阶段工作，先设计一套可审计流程；<code class="cmd">/to-spec</code>、<code class="cmd">/to-tickets</code>：把共识收敛成 spec，再切成带阻塞关系的 tracer-bullet tickets；<code class="cmd">/prototype</code>：用一次性代码回答一个设计问题；<code class="cmd">/improve-codebase-architecture</code>：扫描可加深的模块并生成报告。</p>
+      </div>
+    </section>
+
+    <section class="section" id="evidence">
+      <header class="sec-head">
+        <div class="sec-no">07</div>
+        <div>
+          <p class="kicker">Evidence Over Assertion</p>
+          <h2>证据链：从“我修好了”到“你看”</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 中</span></div>
+        <p>你需要知道：软件里的“验证”不是一句“我测过了”，而是<strong>一个别人可以重放的检查</strong>。证据的强度，取决于它能排除多少种失败方式。</p>
+        <p>本节新词：<strong>回归测试</strong>（防止旧功能被改坏的测试）、<strong>端到端</strong>（从界面或命令入口一路跑到真实结果）、<strong>基准（benchmark）</strong>（在固定条件下测量性能）、<strong>爆炸半径</strong>（一个改动可能影响的范围）。</p>
+      </div>
+
+      <p class="lead">
+        AI 最容易说的一句话是“我修好了”。这句话在工程上几乎等于零。
+        真正有用的版本是：“这是修复前的失败，这是修复后的通过，这是同一路径上的录屏。”
+      </p>
+
+      <p>
+        pstack 对“证据”的要求，可以画成一把五级梯子。越往上，越接近真实世界，也越难伪造：
+      </p>
+
+      <div class="evidence-ladder" role="img" aria-label="五级证据阶梯：编译、测试、真实命令、真实界面、生产指标">
+        <div class="ev-row">
+          <span class="ev-lv">L5</span>
+          <div><b>真实用户 / 生产指标</b><span class="ev-desc">灰度流量、真实日志、P95 延迟、错误率。最强，但也最贵，通常只在上线前后使用。</span></div>
+        </div>
+        <div class="ev-row">
+          <span class="ev-lv">L4</span>
+          <div><b>真机 / 真实界面</b><span class="ev-desc">在浏览器或 App 里真的点一遍，录屏或截图。布局、焦点、加载态、错误提示，只有这里才看得见。</span></div>
+        </div>
+        <div class="ev-row">
+          <span class="ev-lv">L3</span>
+          <div><b>真实命令 / 端到端</b><span class="ev-desc">跑真实 CLI、真实请求、真实数据库，读回写入的值。不是 mock，也不是“应该会”。</span></div>
+        </div>
+        <div class="ev-row">
+          <span class="ev-lv">L2</span>
+          <div><b>自动化测试</b><span class="ev-desc">单元或集成测试，最好能展示“修复前失败、修复后通过”。它可重复，但只覆盖你写下的断言。</span></div>
+        </div>
+        <div class="ev-row">
+          <span class="ev-lv">L1</span>
+          <div><b>编译 / 类型 / lint</b><span class="ev-desc">必要，但远远不够。它只能证明“形式上有解”，不能证明“行为是对的”。</span></div>
+        </div>
+        <div class="ev-row weak">
+          <span class="ev-lv">L0</span>
+          <div><b>“我改好了” / “应该可以”</b><span class="ev-desc">这不是证据，是愿望。它唯一的作用，是让下一个人以为已经验证过。</span></div>
+        </div>
+      </div>
+
+      <p>
+        这张梯子不是“必须每次都爬到 L5”。它是一个选择标准：<strong>这次改动的风险，需要哪一级证据才能被压住？</strong>
+        改一个文案，L1 加一眼截图可能就够了；改支付重试，至少要到 L3，最好有 L2 的回归测试；改首屏性能，必须回到同一套基准，不能拿“感觉快了”交差。
+      </p>
+
+      <div class="code-block">
+        <div class="code-head"><span>失败在前，通过在后</span><span>failing → passing</span></div>
+        <pre><span class="comment"># 先证明你能抓住这个 bug</span>
+$ pytest tests/test_retry.py::test_duplicate_notification
+FAILED  AssertionError: expected 1 notification, got 2
+
+<span class="comment"># 再证明修复真的改变了行为</span>
+$ pytest tests/test_retry.py::test_duplicate_notification
+PASSED</pre>
+      </div>
+
+      <p>
+        这就是 <code>/tdd</code> 的核心：<strong>先写一个会失败的测试，再修。</strong>
+        但它有一个很工程化的前提：这条测试路径必须便宜、稳定、可本地跑。如果为了写测试要先起三个服务、等十分钟，那它就不是“先写测试”，而是“先造一套基础设施”。
+        这种情况下，pstack 允许你用最接近的可执行检查替代，但要求你明确报告：我用了什么检查，它为什么足够，它没有覆盖什么。
+      </p>
+
+      <h3>blast radius：找出“之所以安全”的那一个事实</h3>
+
+      <p>
+        很多 review 的对话是这样的：“这个改动安全吗？”“应该安全。”这不是工程，是祈祷。
+        <code>/blast-radius</code> 要求换一个问题：<strong>如果这个改动是安全的，那一定有一个事实为真。那个事实是什么？你能不能运行代码证明它？</strong>
+      </p>
+
+      <p>
+        比如你要删掉一个看似没人用的导出。不要只搜一遍引用就下结论。那个“安全事实”可能是：
+        “这个包的所有调用方都在同一个 monorepo 里，且构建时会做全量类型检查。”
+        然后你去证明它：跑一次全量构建，看类型检查是否真的覆盖到所有调用方。
+      </p>
+
+      <p>
+        pstack 把确定性分成五级：<strong>自述 &lt; 指到某行 &lt; 逻辑推演 &lt; 实际运行 &lt; 真机复现</strong>。
+        注意，“逻辑推演”已经比“我觉得”强很多，但它仍然不是运行。推演能告诉你“应该不会”，运行才能告诉你“确实没有”。
+      </p>
+
+      <h3>benchmark：数字也会说谎</h3>
+
+      <p>
+        性能数字是 AI 最容易“做出效果”的地方：换个 fixture、跳过 warmup、只跑一次、把准备时间算进去，都能让曲线变好看。
+        pstack 的 <code>/benchmark-checklist</code> 用七个问题把水分挤掉：
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>问题</th><th>如果不问，会怎样</th></tr></thead>
+          <tbody>
+            <tr><td>瓶颈到底在哪？</td><td>测了半天，测的是启动时间，不是你想优化的那段。</td></tr>
+            <tr><td>基线调优了吗？</td><td>拿一个没调过的旧版本当对手，赢得不光彩。</td></tr>
+            <tr><td>物理上限是多少？</td><td>声称“快了 10 倍”，但理论上最多只能快 2 倍。</td></tr>
+            <tr><td>失败和错误算进去了吗？</td><td>只统计成功请求，把超时和重试悄悄丢掉。</td></tr>
+            <tr><td>能复现吗？</td><td>只跑一次，或只跑有利的那一次。至少要交替 5 次，看中位数和范围。</td></tr>
+            <tr><td>端到端真的走通了吗？</td><td>微基准很快，真实用户路径却更慢。</td></tr>
+            <tr><td>计时区间里真的干活了吗？</td><td>把工作挪到计时之外，数字当然漂亮。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        这七个问题也适用于人类写的性能报告。一个数字的可信度，不取决于它有多大，而取决于<strong>测量条件有没有被说清</strong>。
+        报道里提到，她参与的优化把冷启动时间降低了 <strong>31%</strong>，把长对话打字延迟降低了 <strong>61%</strong>。
+        这类数字之所以有说服力，不是因为它们惊人，而是因为它们能对应到具体的测量路径、基线、真实界面。
+      </p>
+
+      <h3>把验收写成一份“剧本”</h3>
+
+      <p>
+        对前端和桌面应用，最容易被忽略的是“它真的能跑起来”。单测全绿，但页面白屏；接口全通，但登录按钮点不动。
+        pstack 的做法是 <code>/create-verification-skill</code>：为你的应用生成一份专门的验收 skill，放在 <code>.cursor/skills/verify-&lt;app&gt;/</code>。
+      </p>
+
+      <p>
+        这份剧本通常包含六块：
+      </p>
+
+      <ul>
+        <li><strong>Launch：</strong>怎么启动，端口、环境变量、依赖服务。</li>
+        <li><strong>Doctor：</strong>起不来时先检查什么，常见错误怎么修。</li>
+        <li><strong>Drive：</strong>怎么在真实界面里走到目标功能，点哪些按钮、填哪些值。</li>
+        <li><strong>Evidence：</strong>留下什么证据：截图、录屏、控制台日志、网络请求。</li>
+        <li><strong>Cleanup：</strong>测试数据、临时文件、进程怎么清理。</li>
+        <li><strong>Feature map：</strong>这个应用有哪些关键路径，每条路径的“健康”长什么样。</li>
+      </ul>
+
+      <p>
+        最关键的纪律是：<strong>这份剧本必须先证明自己有效。</strong>
+        拿一个已知正常的版本，它应该 PASS；拿一个已知有问题的版本，它应该 FAIL。
+        如果两种情况都 PASS，那它只是一份看起来很像测试的文档。
+      </p>
+
+      <h3>Matt 的补位：先红后绿，先复现再修</h3>
+
+      <p>
+        在 DSH 里有两份 TDD skill：pstack 的 <code>/tdd</code>，以及 Matt 的 <code>/matt-tdd</code>（Matt 原名 <code>tdd</code>，为避免重名被改了前缀）。
+        后者格外强调<strong>垂直切片</strong>：不要先写五个同一层的测试再写五个实现，而是把一张 ticket 从测试到实现一次走完，再走下一张。
+        流程仍然是红 → 绿 → 重构：先确认接口，再写一个会失败的集成测试，写最小实现让它通过，最后在测试保护下重构。
+      </p>
+
+      <p>
+        Matt 的 <code>/diagnosing-bugs</code> 则把“先复现”写成了硬门槛：<strong>在反馈回路建立之前，不许提出假设。</strong>
+        它的顺序是先造一个又快又稳、能真实触发问题的反馈回路（测试、CLI、脚本、录屏都行），然后最小化复现、把复现收紧成断言，再二分定位、观测因果、修复，最后补回归测试。
+        没有反馈回路的“我觉得是因为……”，只是在猜故事。
+      </p>
+
+      <p>
+        pstack 的 <code>/interrogate</code> 偏重“把 diff 拿去跑，找出会坏的角度”；Matt 的 <code>/code-review</code> 偏重“两把尺子量同一份改动”：一把量项目标准（Standards），一把量是否真的满足需求（Spec），两路并行 review 后并排报告。
+        改动交付时，<code>/pr</code> 再把它压成一份说明“为什么这样改、怎么验”的 PR 描述。
+      </p>
+
+      <div class="callout callout-warn">
+        <div class="callout-label">一句判断标准</div>
+        <p>没有证据的“完成”，是感觉；不能复现的证据，是故事。你要的是<strong>别人照着你留下的步骤，能重新得到同一个结果</strong>。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/tdd</code>（pstack）与 <code class="cmd">/matt-tdd</code>：先写会失败的测试；<code class="cmd">/diagnosing-bugs</code>：先建反馈回路再提假设；<code class="cmd">/code-review</code>：按 Standards 与 Spec 两轴并行审查；<code class="cmd">/pr</code>：生成 PR 描述；<code class="cmd">/blast-radius</code>：找出 diff 之外可能坏什么，并证明“之所以安全”的那个事实；<code class="cmd">/benchmark-checklist</code>：七问审数字；<code class="cmd">/create-verification-skill</code>：把真实界面验收写成项目内 skill；<code class="cmd">/maintain-verification-skill</code>：定期保持它和功能地图诚实；<code class="cmd">/create-formal-verification-skill</code> / <code class="cmd">/maintain-formal-verification-skill</code>：形式化验证的创建与维护；<code class="cmd">/statechart</code>：用 TLA+ 或 Lean 检查状态机并画成 Mermaid。</p>
+      </div>
+    </section>
+
+    <section class="section" id="structure">
+      <header class="sec-head">
+        <div class="sec-no">08</div>
+        <div>
+          <p class="kicker">Encode, Don't Remind</p>
+          <h2>把纠正变成结构，而不是更多规则</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 中</span></div>
+        <p>你需要知道：<strong>guardrail（护栏）</strong>是让错误做法难以发生的机制，比如类型检查、lint、CI、接口设计。它和“文档里写一句注意事项”的区别是：护栏不依赖人记得。</p>
+        <p>本节新词：<strong>倒金字塔</strong>（按有效性从高到低排列纠正手段）、<strong>消融实验</strong>（拿掉一部分，看结果是否真的变差）、<strong>规则债</strong>（写了但没人维护、也没人执行的规则）。</p>
+      </div>
+
+      <p class="lead">
+        这篇报道里最值得抄走的一句，是 poteto 的纠正顺序：
+        <em>agent 一直犯同一个错，就用架构、类型、lint、测试让它犯不了，写进文档规则排最后。</em>
+      </p>
+
+      <p>
+        这句话背后有一个很硬的判断：<strong>同一个错误犯第二次，不是注意力问题，是结构问题。</strong>
+        你可以在提示词里写十遍“不要直接调数据库”，但第十一遍它还是可能忘。你把数据库客户端从公共 API 里删掉，它连忘的机会都没有。
+      </p>
+
+      <div class="pyr" role="img" aria-label="纠正手段倒金字塔：架构、类型、lint、测试、文档、人工 review">
+        <div class="pyr-row l1" style="--w:100%"><b>架构</b><span>让错误路径根本不存在</span></div>
+        <div class="pyr-row l2" style="--w:91%"><b>类型 / 接口</b><span>让错误写法编译不过</span></div>
+        <div class="pyr-row l3" style="--w:82%"><b>Lint / CI</b><span>让错误写法进不了主干</span></div>
+        <div class="pyr-row l4" style="--w:73%"><b>测试</b><span>让错误行为被抓住</span></div>
+        <div class="pyr-row l5" style="--w:64%"><b>文档 / 规则</b><span>告诉它“别这么做”</span></div>
+        <div class="pyr-row l6" style="--w:55%"><b>人工 review</b><span>靠人记得看</span></div>
+      </div>
+      <p class="pyr-note">越靠上，越不依赖人的记性；越靠下，越依赖注意力。能用上层解决的，不要堆下层。</p>
+
+      <p>
+        用一个具体例子。假设 agent 第五次在 HTTP handler 里直接创建数据库客户端。你有几种纠正方式：
+      </p>
+
+      <ul>
+        <li><strong>架构：</strong>handler 只能拿到一个 <code>Repo</code> 接口，数据库客户端根本不在它的依赖里。想直连也没有门。</li>
+        <li><strong>类型：</strong>不导出 <code>DbClient</code>，只导出 <code>Repo</code>；handler 的参数类型里没有数据库连接。</li>
+        <li><strong>Lint：</strong>加一条 <code>no-restricted-imports</code>，禁止从 handler 目录 import 数据库包。</li>
+        <li><strong>测试：</strong>一个集成测试断言请求路径上只发生了一次 repo 调用，没有旁路连接。</li>
+        <li><strong>文档：</strong>在 <code>AGENTS.md</code> 里写“不要直接调数据库”。</li>
+        <li><strong>人工 review：</strong>每次靠 reviewer 眼睛抓。</li>
+      </ul>
+
+      <p>
+        这六种都能降低概率，但成本完全不同。架构和类型是<strong>一次性投入、持续生效</strong>；文档和 review 是<strong>每次都要重新支付注意力</strong>。
+        而且文档还有一个隐藏成本：它会让团队产生“我们已经管住了”的错觉。
+      </p>
+
+      <div class="analogy">
+        <div class="analogy-label">换个说法</div>
+        <p>在路口写“请减速”是规则，装减速带是结构。前者要求每个司机每次都得自觉；后者让不自觉的人也不得不慢下来。工程里的类型、lint、接口边界，就是减速带。</p>
+      </div>
+
+      <h3><code>/correct</code>：从历史里找“错误类”</h3>
+
+      <p>
+        <code>/correct</code> 不是让你写一条新规则。它先翻 commit、PR 评审和历史修复记录，问一个更高层的问题：
+        <strong>这些错误属于哪一类？</strong>
+        是“边界条件没测”，是“状态有多个 owner”，还是“调用方知道了太多内部细节”？
+      </p>
+
+      <p>
+        分类之后，它要求修在<strong>能修的最高层</strong>，并且做一件很关键的事：
+        <strong>证明新加的检查，能在真实的旧错误上失败。</strong>
+        如果你加了一条 lint，拿当初那段代码跑，它必须报错；否则你只是加了一条永远不会触发的规则。
+      </p>
+
+      <p>
+        最后，它维护一张“规则 → 执行者”的表：每条规则由什么机制执行，在哪个 CI 阶段执行，谁能绕过。
+        没有执行者的规则，不应该留在表里。
+      </p>
+
+      <h3>Matt 的补位：retro 与架构巡检</h3>
+
+      <p>
+        如果 <code>/correct</code> 是事后从一个“错误类”回头找结构，Matt 的 <code>/retro</code> 就是把一次会话整体复盘，明确问：哪些改进应该落到 agent 的环境里——<code>AGENTS.md</code>、skill、配置——而不是只留在这次对话的记性里。
+      </p>
+
+      <p>
+        <code>/improve-codebase-architecture</code> 则把“环境”扩大到代码结构。它扫描 <strong>shallow module</strong>（接口比实现还复杂）和可以“加深”的机会，生成一份可交互的 HTML 报告，再对候选逐项 <code>/grill-me</code>：问清要深到哪、边界放哪、调用方怎么用，然后才决定删、并、移。
+        背后的 <code>codebase-design</code> 词汇是 deep modules：<strong>小接口、深实现、清楚的 seam</strong>。
+        这正是“纠正即环境改进”的两种尺度：纠会话的错（retro），也纠代码库的错（architecture）。
+      </p>
+
+      <h3><code>/no-prose</code>：删掉没有用的说明</h3>
+
+      <p>
+        很多团队的 <code>AGENTS.md</code> 会长成一棵圣诞树：编码规范、架构说明、历史坑、代码片段、禁止事项，全堆在一起。
+        <code>/no-prose</code> 的做法很冷静：先盘点所有“给 agent 看的文字”，逐条问——这句能不能变成代码、类型、lint 或测试？
+      </p>
+
+      <p>
+        能变的就变。变不了的，做一次<strong>盲测消融</strong>：
+      </p>
+
+      <ol>
+        <li>A 组：保留全部文档；B 组：只保留领域知识；C 组：最小说明。</li>
+        <li>同一批任务，每组跑 3 次，避免一次运气。</li>
+        <li>用另一个厂商的模型做裁判，按事先定好的标准打分。</li>
+        <li>如果删掉某段文字后结果没有变差，就删掉它。</li>
+      </ol>
+
+      <p>
+        这听起来很麻烦，但它解决了一个更麻烦的问题：<strong>你永远不知道哪条规则在帮忙，哪条只是在占地方。</strong>
+        没有消融，规则只会增加，不会减少；最后所有人都在维护一份没人敢删的祖传文档。
+      </p>
+
+      <div class="callout callout-warn">
+        <div class="callout-label">规则债</div>
+        <p>每一条规则都有三笔成本：占上下文、需要维护、制造“已经管住了”的错觉。规则不是知识，是债务。能变成结构的，不要留成句子。</p>
+      </div>
+
+      <p>
+        所以“start with nothing”不是反规则，而是<strong>反提前优化</strong>。先让 agent 在你的项目里跑，观察它真实会怎么失败；
+        同一个失败出现第二次，才把它升级成结构。第一次就写四百行规则，你防的是想象中的问题，付出的是真实成本。
+      </p>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/correct</code>：从历史找错误类，优先在类型/架构层修掉；<code class="cmd">/no-prose</code>：删掉能被代码强制的说明与死掉的 prose；<code class="cmd">/no-comments</code>：让 Comment Sicko 删注释、把能靠代码表达的约束改掉；<code class="cmd">/unslop</code>：去掉写作里的 AI 腔；<code class="cmd">/reflect</code>：把本次会话的教训写回现有 skill；<code class="cmd">/retro</code>：复盘会话并把改进落到 agent 环境；<code class="cmd">/improve-codebase-architecture</code>：扫描可加深的模块并生成报告；<code class="cmd">/technical-writing</code>：文档 / RFC / PR 描述的标准；<code class="cmd">/writing-for-agents</code>：写 AGENTS.md 与 skill 文档。</p>
+      </div>
+    </section>
+
+    <section class="section" id="context">
+      <header class="sec-head">
+        <div class="sec-no">09</div>
+        <div>
+          <p class="kicker">Context Is a Budget</p>
+          <h2>上下文是预算，不是仓库</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 中</span></div>
+        <p>你需要知道：模型的<strong>上下文窗口</strong>一次只能装有限的信息。装得越满，越容易把旧日志、无关文件、过时假设当成当前事实。这种现象常被叫做<strong>上下文腐化</strong>。</p>
+        <p>本节新词：<strong>子代理（subagent）</strong>（被派去独立读文件、查资料、跑检查的 agent）、<strong>交接（handoff）</strong>（把当前状态写成下一个人能接的摘要）、<strong>隔离</strong>（两个任务不碰同一份文件）。</p>
+      </div>
+
+      <p class="lead">
+        很多人把上下文当成仓库：能塞多少塞多少，觉得信息越多，AI 越聪明。实际正好相反。
+        上下文更像一张工作台：<strong>台面越乱，越找不到正在用的那颗螺丝。</strong>
+      </p>
+
+      <p>
+        poteto 的原则里有一条叫“guard the context window”。翻成大白话：<strong>主线程只放它现在必须知道的东西。</strong>
+        目标、完成标准、已经做出的关键决策、还开着的疑问。剩下的——读文件、翻日志、查历史、跑长命令——交给子代理。
+      </p>
+
+      <div class="ctx-map" role="img" aria-label="主线程保留目标与决策，子代理分别调研、实现、验证、查历史">
+        <div class="ctx-main">
+          <b>主线程 · 只留四样</b>
+          <p>它是决策台，不是资料库。每一段粘进来的日志，都会挤掉一段当前约束。</p>
+          <div class="ctx-items"><span>目标</span><span>完成标准</span><span>关键决策</span><span>未决问题</span></div>
+        </div>
+        <div class="ctx-arrow" aria-hidden="true">→</div>
+        <div class="ctx-workers">
+          <div class="ctx-worker"><b>调研代理</b><p>读代码、查调用方，只回一张关系图和三个风险点。</p></div>
+          <div class="ctx-worker"><b>实现代理</b><p>在自己的 worktree 里改，只回 diff、验证结果和遗留问题。</p></div>
+          <div class="ctx-worker"><b>验证代理</b><p>跑真实路径、录屏、对指标，只回 PASS / ISSUES / BLOCKED。</p></div>
+          <div class="ctx-worker"><b>历史代理</b><p>翻 commit 和 PR，只回“为什么这样”的引用与推断。</p></div>
+        </div>
+      </div>
+
+      <p>
+        这里的关键动作是<strong>给指针，不给堆</strong>。不要说“这是整个项目的代码，你看一下”，而要说：
+        “读 <code>src/retry.ts</code> 和最近五个相关 commit，回答重试上限为什么是 5，别改代码。”
+        前者把决定权丢给模型，后者把范围收窄到可验证。
+      </p>
+
+      <p>
+        报道里说她常同时跑 <strong>16 个项目</strong>。这听起来像“同时开 16 个窗口”，实际更像“16 条互不踩脚的车道”：
+        每个项目有自己的会话、自己的 worktree 或云端环境、自己的验证路径。
+        如果两个 agent 在同一份文件上并行，快出来的时间会在合并冲突里加倍还回去。
+      </p>
+
+      <div class="callout callout-note">
+        <div class="callout-label">并行度的上限</div>
+        <p>并行度不取决于你能开多少个窗口，而取决于你能把工作<strong>隔离</strong>得多干净。没有隔离的并行，只是更快地制造冲突。</p>
+      </div>
+
+      <h3>永远不要让人成为阻塞项</h3>
+
+      <p>
+        pstack 有一条原则叫“never block on the human”。它不是“不要问人”，而是<strong>按可逆性分流</strong>：
+      </p>
+
+      <div class="two-col">
+        <div>
+          <h4>可逆的工作：直接做</h4>
+          <p>读代码、开分支、本地提交、跑测试、写原型、改自己的 worktree、生成一份报告。这些错了可以回滚，不需要每步都请示。</p>
+        </div>
+        <div>
+          <h4>不可逆的工作：停下来</h4>
+          <p>部署、删数据、force-push 共享分支、给客户发消息、改生产配置。这些错了不能靠 Ctrl+Z 解决，必须先问。</p>
+        </div>
+      </div>
+
+      <p>
+        这条原则的收益不是“少打扰人”，而是<strong>保持 agent 的连续工作能力</strong>。如果每读一个文件都要问，它会把大量时间花在等待上；
+        如果每部署一次都不问，你会在凌晨收到事故电话。分界线是“能不能回滚”，不是“重不重要”。
+      </p>
+
+      <h3>给任务的五个要素</h3>
+
+      <p>
+        不要微管理。你不需要告诉它先读哪个 skill、再用哪个工具；你只需要把五件事说清：
+      </p>
+
+      <div class="checklist">
+        <li><span class="ck">1</span><div><b>目标：</b>要改变什么，为什么。</div></li>
+        <li><span class="ck">2</span><div><b>完成标准：</b>什么检查通过才算完，最好能 pass / fail。</div></li>
+        <li><span class="ck">3</span><div><b>证据：</b>你要看到什么——测试输出、录屏、基准数字、真实请求。</div></li>
+        <li><span class="ck">4</span><div><b>约束：</b>什么不能动，什么必须保留，哪些是产品口味。</div></li>
+        <li><span class="ck">5</span><div><b>退路：</b>卡住时怎么办，什么时候停下来问，什么时候可以说“不”。</div></li>
+      </div>
+
+      <p>
+        这也是为什么 pstack 不鼓励在 prompt 里枚举 skill。skill 是菜单，不是检查清单。
+        你把整套 skill 列一遍，模型会花注意力决定“该不该用”，而不是解决你的问题。让它在需要时自己点菜。
+      </p>
+
+      <p>
+        最后，长会话不一定是优势。一个跑了三小时、塞满失败尝试的会话，可能不如一次干净的交接：
+        把“已经确认的事实、做过的决策、还没解决的问题”写成半页，开一个新会话。
+        pstack 的 <code>/pause safely</code> 就是干这个的：在暂停前留下可接手的 handoff，而不是让下一个人从聊天记录里考古。
+      </p>
+
+      <p>
+        Matt 把这件事做成了一个随时可用的 skill：<code>/handoff</code> 会把当前会话压缩成一份交接文档，写进操作系统的临时目录，并给出路径；新会话或新 agent 读它就能接着干。
+        和 pstack 的 pause-safely 一样，它把“上下文”从一个人的短期记忆，变成了一个可以传递的文件。
+        这也正是 why pstack 的“guard the context window”和 Matt 的 handoff 不矛盾：主线程要干净，所以离开前留下干净的文件。
+      </p>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p>这一章最直接的是<strong>原则名</strong>，不是 slash 命令：<code class="cmd">guard the context window</code>、<code class="cmd">never block on the human</code>、<code class="cmd">separate before serializing shared state</code>。对应到操作：大块阅读交给子代理（<code class="cmd">/how</code>、<code class="cmd">/why</code> 本身就是只读子代理）；并行覆盖用 <code class="cmd">/swarm</code>；旧话题先 <code class="cmd">/recall</code>；审查长任务的决策留痕用 <code class="cmd">/show-me-your-work</code>；会话要转到下一个人或下一个 agent 时用 <code class="cmd">/handoff</code>。</p>
+      </div>
+    </section>
+
+    <section class="section" id="night">
+      <header class="sec-head">
+        <div class="sec-no">10</div>
+        <div>
+          <p class="kicker">Trust, Then Loop</p>
+          <h2>夜里也能跑：让 agent 负责到合并</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 高</span></div>
+        <p>你需要知道：<strong>CI</strong> 是每次提交后自动跑测试和检查的系统；<strong>PR 栈</strong>是一串有依赖关系的提交，后一个建在前一个之上；<strong>自动循环</strong>是让 agent 反复“检查—修改—验证”，直到条件满足。</p>
+        <p>本节新词：<strong>overnight contract</strong>（夜间任务契约）、<strong>决策日志</strong>（它为什么这么做的可审计记录）、<strong>合并天花板</strong>（从栈底往上、连续通过的最高一层；再往上都不能合）。</p>
+      </div>
+
+      <p class="lead">
+        让 AI 夜里跑，最容易高估的是“它不会犯错”，最容易低估的是“它犯错时能不能停住”。
+        真正可行的夜间任务，不是放手不管，而是<strong>提前写好一份它必须遵守的契约</strong>。
+      </p>
+
+      <p>
+        pstack 的夜间契约只需要几行。下面是一份按它的结构写的中文版，你不需要写长篇计划：
+      </p>
+
+      <div class="code-block">
+        <div class="code-head"><span>overnight contract · 五行</span><span>睡前留言</span></div>
+        <pre>/poteto-mode 我要睡了。把 parser 的调用方迁移完。
+
+目标：旧调用方为 0，fixtures 全过，旧 API 删除。
+证据：测试输出 + 用真实 CLI 跑三个样本。
+隔离：新 worktree，不动主分支；本地提交，不 push。
+卡住：停下来写 BLOCKED 和缺什么，不要猜。</pre>
+      </div>
+
+      <p>
+        这五行分别对应：<strong>目标</strong>、<strong>完成条件</strong>、<strong>证据</strong>、<strong>隔离与权限</strong>、<strong>退路</strong>。
+        少任何一行，夜里都可能出问题：没有完成条件，它会永远“再改一点”；没有隔离，它会碰你正在改的分支；没有退路，它会在一个不确定的假设上越走越远。
+      </p>
+
+      <p>
+        然后才是循环。循环不是“直到它说完成”，而是“直到完成条件为真”：
+      </p>
+
+      <div class="pipeline p5">
+        <div class="step">
+          <span class="step-no">01</span>
+          <h4>检查完成条件</h4>
+          <p>跑同一套检查。通过就停；不通过，进入下一步。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">02</span>
+          <h4>选最小改动</h4>
+          <p>只改挡住完成条件的那一处，不做顺手重构。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">03</span>
+          <h4>真实验证</h4>
+          <p>跑测试、CLI、界面或指标。不能只用“看起来对”。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">04</span>
+          <h4>提交或丢弃</h4>
+          <p>有可验证进展就本地提交；没有就丢弃，回到上一步。</p>
+        </div>
+        <div class="step">
+          <span class="step-no">05</span>
+          <h4>记一行决策</h4>
+          <p>为什么这么做、证据是什么、结果如何。给早上的你留线索。</p>
+        </div>
+      </div>
+
+      <p>
+        第五步经常被忽略，但它是“可审计”的关键。pstack 让 agent 维护一份 <code>decisions.tsv</code>，每行只记六列：
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>时间</th><th>阶段</th><th>决策</th><th>为什么</th><th>证据</th><th>结果</th></tr></thead>
+          <tbody>
+            <tr><td>23:10</td><td>迁移</td><td>先迁 3 个共享 fixture 的调用方</td><td>它们影响同一组测试，先迁能最早暴露接口问题</td><td><code>grep</code> 调用点 + 测试列表</td><td>2/3 通过</td></tr>
+            <tr><td>00:42</td><td>设计</td><td>保留旧 API 的兼容层</td><td>还有一个外部包在用，删了会破坏下游</td><td>依赖图 + 构建日志</td><td>通过，标记待删</td></tr>
+            <tr><td>01:18</td><td>实现</td><td>放弃批量迁移脚本</td><td>三个文件的参数形状不同，脚本会改错</td><td>试跑 diff</td><td>回滚，改手工</td></tr>
+            <tr><td>02:05</td><td>卡住</td><td>停在这里</td><td>缺少一个只有人类能确认的产品决策</td><td>已写 BLOCKED</td><td>等待</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        早上不要从头重读一夜的聊天记录。先读两样东西：<strong>Attention 摘要</strong>（哪里需要你拍板）和<strong>决策日志</strong>（它为什么走这条路）。
+        如果某个决策的理由站不住，你能直接定位到那段证据，而不是在一万行 transcript 里捞针。
+      </p>
+
+      <h3>合并：信任是证据链的长度</h3>
+
+      <p>
+        夜里跑完，不等于可以合。pstack 的 shipping 流程有几条很硬的规矩：
+      </p>
+
+      <ul>
+        <li><strong>一个 PR 只有一个 owner。</strong>避免两个 agent 同时改同一条分支。</li>
+        <li><strong>验证者独立于实现者。</strong>写代码的 agent 不负责给自己发通行证。</li>
+        <li><strong>只合“从栈底连续验证过”的那一段。</strong>不能跳过失败的 PR，去合上面看起来没问题的。</li>
+        <li><strong>合并天花板。</strong>从栈底往上，连续通过的最高一层就是天花板；它上面的全部等待。</li>
+      </ul>
+
+      <div class="merge-stack" role="img" aria-label="PR 栈：PR1 是从栈底连续通过的最高一层，也是合并天花板；PR2 未通过，PR3 和 PR4 等待">
+        <div class="pr-row fail"><span class="pr-no">PR 4</span><span class="pr-name">设置页迁移</span><span class="pr-verdict">未开始</span></div>
+        <div class="pr-row"><span class="pr-no">PR 3</span><span class="pr-name">错误提示统一</span><span class="pr-verdict">VERIFIED · 等待</span></div>
+        <div class="pr-row fail"><span class="pr-no">PR 2</span><span class="pr-name">重试逻辑重构</span><span class="pr-verdict">ISSUES · 止步</span></div>
+        <div class="pr-row ceiling"><span class="pr-no">PR 1</span><span class="pr-name">解析器接口收口</span><span class="pr-verdict">PASS · 可合</span></div>
+        <div class="merge-cap">↑ 合并天花板：连续通过只到 PR 1，PR 2 起都不合</div>
+      </div>
+
+      <p>
+        这套规矩听起来很慢，但它换来的是一种可累积的信任：<strong>你不是相信 agent 不会错，而是相信“错了会被挡住”。</strong>
+        当每一次合并都能追溯到一条真实证据，你才敢把下一件事也交出去。
+      </p>
+
+      <div class="callout callout-note">
+        <div class="callout-label">先手做一遍</div>
+        <p>在让 agent 夜里跑之前，先自己完整做一遍，或者至少看它做一遍。你要知道“正常长什么样”，才知道早上那份报告哪里不对。</p>
+      </div>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p><code class="cmd">/figure-it-out</code>：为无人值守工作设计阶段和决策日志；<code class="cmd">/show-me-your-work</code>：在 <code>decisions.tsv</code> 里逐行记录决定、理由、证据和结果；<code class="cmd">/ketchup</code>：早上回来先补进度；<code class="cmd">/implement-spec</code>：按 spec/tickets 实施；<code class="cmd">/implement</code>：实现一张 ticket。<code class="cmd">/loop</code> 是 Cursor 自带命令，不是 pstack skill；pstack 的 <code class="cmd">autonomous-run</code>、<code class="cmd">pause-safely</code>、<code class="cmd">session-pickup</code>、<code class="cmd">autopilot-full</code>、<code class="cmd">autopilot-stack</code>、<code class="cmd">babysit</code>、<code class="cmd">shipping</code> 是 playbook。</p>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <header class="sec-head">
+        <div class="sec-no">11</div>
+        <div>
+          <p class="kicker">Start Small, Go Deep</p>
+          <h2>普通人的落地路线</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 无</span></div>
+        <p>你不需要先读完 pstack，也不需要装整套 skill。这一节只用一个普通工作日的任务，把前面的方法缩成一条能走的路线。</p>
+        <p>本节新词：无。都是前面出现过的东西，换个顺序再用一遍。</p>
+      </div>
+
+      <p class="lead">
+        不要第一天就复制他们的全套装备。他们之所以能并行、能夜间跑，是因为前面几步已经跑顺了。
+        对普通人来说，正确的起点不是“更多工具”，而是<strong>一个真实任务 + 一条能检查的完成标准</strong>。
+      </p>
+
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-time">Week 01 · 只做对齐</div>
+          <h4>每次任务前，先让它复述</h4>
+          <p>挑一个你本来就要修的小 bug。第一句话只发：“先复述你认为我的目标、问题和完成标准，别改代码。” 说对了再放行。这一周不加任何插件。</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">Week 02 · 加一条证据</div>
+          <h4>为你的应用写一份最小验收剧本</h4>
+          <p>不一定要用 pstack。一个 shell 脚本、一段 Playwright、一份手动检查清单都行。关键是：它能在真实界面上跑，并留下截图、日志或视频。</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">Week 03 · 把一次纠正变成结构</div>
+          <h4>选一个它犯过两次的错</h4>
+          <p>不要写第三条规则。先问：能不能用类型、lint、测试或接口边界解决？然后证明新检查能在当初那段代码上失败。最后删掉一条没用的旧规则。</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">Week 04 · 再谈并行</div>
+          <h4>两个独立任务，两个 worktree</h4>
+          <p>先确认它们不碰同一批文件。每个任务一个 owner、一条验证路径、一个合并顺序。如果隔离不了，就老老实实串行。</p>
+        </div>
+      </div>
+
+      <p>
+        这四周没有一步要求你“相信 AI”。相反，每一步都在增加你能检查的东西。
+        等这套循环跑顺了，再去碰 arena、swarm、夜间运行，才不会把速度建立在运气上。
+      </p>
+
+      <h3>信任一个 agent 之前，问七个问题</h3>
+
+      <ul class="checklist">
+        <li><span class="ck">1</span><div><b>完成标准能 pass / fail 吗？</b>如果只能靠“感觉差不多”，它就没有真正的停止条件。</div></li>
+        <li><span class="ck">2</span><div><b>它复述的目标和你一致吗？</b>不一致就先纠正，不要用更多代码去补一个错误的方向。</div></li>
+        <li><span class="ck">3</span><div><b>证据是真实运行，还是“编译通过”？</b>L1 只能证明形式上有解，不能证明行为正确。</div></li>
+        <li><span class="ck">4</span><div><b>这个数字的瓶颈和测量条件说清了吗？</b>没有基线和复现次数的性能数字，先当成故事。</div></li>
+        <li><span class="ck">5</span><div><b>失败时它会停下来，还是继续猜？</b>没有退路的自主，不叫自主，叫失控。</div></li>
+        <li><span class="ck">6</span><div><b>同一个错误犯过第二次吗？</b>如果犯过，环境改了吗？只加一句“请注意”不算改。</div></li>
+        <li><span class="ck">7</span><div><b>两个 agent 会踩同一片文件吗？</b>会的话，先隔离，再并行。</div></li>
+      </ul>
+
+      <h3>今天就能用的五行模板</h3>
+
+      <div class="prompt-template">
+        <div class="pt-head"><span>copy this · 按你的任务改</span><span>5 lines</span></div>
+        <pre>/poteto-mode <span class="fill">[一句话说清要改变什么]</span>
+
+目标：<span class="fill">[用户/系统现在的什么问题，要变成什么样]</span>
+完成：<span class="fill">[能 pass / fail 的检查，最好给命令或路径]</span>
+证据：<span class="fill">[测试输出 / 录屏 / 基准数字 / 真实请求]</span>
+约束：<span class="fill">[不能动的东西，必须保留的行为]</span>
+卡住：<span class="fill">[什么时候停，停下来要告诉你什么]</span></pre>
+      </div>
+
+      <p>
+        注意，这里没有列任何 skill 的名字。你给的是目标、检查和边界，路由是 agent 的事。
+        如果它选错了 playbook，你可以在中途说“用 bug fix 的流程，先 repro”；但不要在一开始就把菜单背给它听。
+      </p>
+
+      <div class="quote-note">
+        <p>“如果你想走得快，先走得深。”</p>
+        <cite>— pstack README: if you want to go fast, go deep first</cite>
+      </div>
+
+      <p>
+        这句话不是鸡汤，是顺序。先让一个 agent 在一个真实任务上变得可信，再复制它的工作法；
+        先让一条证据链跑通，再谈夜间运行；先把一个错误变成结构，再谈“规则体系”。
+        速度不是从并行来的，是从<strong>少返工</strong>来的。
+      </p>
+    
+
+      <div class="cmd-strip">
+        <h4>本章命令</h4>
+        <p>第一步在 DSH 里安装插件（Plugins → Add plugin，选目录或 npm 包名），然后从 <code class="cmd">/poteto-mode 目标</code> 开始；任务小就先 <code class="cmd">/in-your-own-words</code> 或 <code class="cmd">/sharpen</code> 对齐；要把共识落成契约用 <code class="cmd">/to-spec</code>，切执行单元用 <code class="cmd">/to-tickets</code>；第一次给项目建验收用 <code class="cmd">/create-verification-skill</code>；重复犯错用 <code class="cmd">/correct</code>；任何时候不知道选什么，<code class="cmd">/poteto-help 我的问题</code> 或 <code class="cmd">/ask-matt</code>。完整清单见第 12 章。</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="commands">
+      <header class="sec-head">
+        <div class="sec-no">12</div>
+        <div>
+          <p class="kicker">Command &amp; Skill Index</p>
+          <h2>命令与 skill：按章节查</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 低</span></div>
+        <p>你需要知道：pstack 里没有单独的“命令目录”。<strong>每个 slash 命令背后就是一个 skill</strong>（技能文件）；playbook（步骤剧本）是 <code>/poteto-mode</code> 内部读取的路线，不是你能直接敲的命令；subagent（子代理）是它内部叫来干活的助手。</p>
+        <p>本节新词：<strong>disable-model-invocation</strong>（默认不许模型自动调用、必须由你点名）、<strong>自定义模式</strong>（把一个 skill 常驻在每条消息上）、<strong>原则名</strong>（可以喊出来纠偏的短语）。</p>
+      </div>
+
+      <p class="lead">
+        前面的章节按“一个任务的生命周期”讲；这一章换一个入口：按命令查。
+        截至这版 <strong>pstack-for-dsh 0.4.1</strong>，插件里有 <strong>83 个 skill</strong>：56 个 pstack（32 个流程 skill + 24 条原则）、27 个 Matt；另有 <strong>22 套 playbook</strong>、<strong>2 个 subagent</strong>、<strong>28 条 prompt 模板</strong>。
+        先记住一张层级图：你敲 <code class="cmd">/poteto-mode</code>，它选一套 playbook，再按步骤调用其他 skill、派 subagent、读原则。Matt 的 skill 则在同一个输入框里，按名字直接调用或由模型自动加载。
+      </p>
+
+      <h3>命令怎么用</h3>
+
+<p>在 DSH 里，安装、模型选择和 skill 调用是分开的：安装走 Plugins，模型走 DSH 的 provider 设置，skill 才在输入框里用 <code>/</code> 点名。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>你想做什么</th><th>输入什么 / 做什么</th><th>会发生什么</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>安装插件（本地目录）</strong></td>
+              <td>Plugins → Add plugin，选择 <code>pstack-for-dsh</code> 目录或 tarball</td>
+              <td>DSH 安装并应用插件；首次装入运行中的 Host 可能需要重启 <code>dsh web</code>。刷新页面后，输入框的 <code>/</code> 菜单里会出现两个 provider 的 83 个 skill。</td>
+            </tr>
+            <tr>
+              <td><strong>安装（npm）</strong></td>
+              <td>Plugins → Add plugin → <code>pstack-for-dsh</code></td>
+              <td>已发布的包名会让旧版本原地升级，不需要卸载重装；升级后刷新页面即可。</td>
+            </tr>
+            <tr>
+              <td><strong>选模型 / 推理预算</strong></td>
+              <td>DSH 的模型 / provider 设置</td>
+              <td>pstack-for-dsh 不提供 <code>/setup-pstack</code>；模型角色在 DSH 宿主配置里完成。子代理可以用 <code>pstack_subagent</code> 单独指定 <code>provider</code>、<code>model</code>、<code>reasoning_effort</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>交一个完整任务</strong></td>
+              <td><code class="cmd">/poteto-mode 目标 + 完成条件</code></td>
+              <td>从 22 套 playbook 里匹配一套，把步骤抄进 todo，按需调用别的 skill。你只描述目标，不用自己列 skill。</td>
+            </tr>
+            <tr>
+              <td><strong>直接点名一个 skill</strong></td>
+              <td><code class="cmd">/grill-me</code>、<code class="cmd">/to-spec</code>、<code class="cmd">/how</code></td>
+              <td>pstack 的 skill 默认都带 <code>disable-model-invocation</code>，模型不会自己调用，必须由你点名。Matt 的默认工程 skill（如 <code class="cmd">matt-tdd</code>、<code class="cmd">code-review</code>、<code class="cmd">diagnosing-bugs</code>）可由模型自动加载；<code class="cmd">grill-me</code>、<code class="cmd">to-spec</code>、<code class="cmd">implement</code>、<code class="cmd">retro</code>、<code class="cmd">handoff</code> 等仍需你点名。</td>
+            </tr>
+            <tr>
+              <td><strong>不知道用哪个</strong></td>
+              <td><code class="cmd">/poteto-help 我该用哪个 skill 审这个分支</code> 或 <code class="cmd">/ask-matt</code></td>
+              <td><code class="cmd">/poteto-help</code> 回答 pstack 的 skill / playbook / 原则；<code class="cmd">/ask-matt</code> 在 Matt 的 skill 之间路由。两者都不替你启动任务。</td>
+            </tr>
+            <tr>
+              <td><strong>让循环跑起来</strong></td>
+              <td>宿主提供的继续 / 重跑机制</td>
+              <td><code class="cmd">/loop</code> 是 Cursor 的命令，不属于 pstack。在 DSH 里 <code class="cmd">autonomous-run</code> 仍是 playbook，负责“定义 done 并驱动到达成”，唤醒由宿主负责。</td>
+            </tr>
+            <tr>
+              <td><strong>Prompt bar</strong></td>
+              <td>输入框的 <strong>Prompt</strong> 按钮</td>
+              <td>28 条精选 prompt，分 7 个类别；点开选一条插入草稿，替换占位符后发送。“Mine” 标签存你自己的 prompt（浏览器 <code>localStorage</code>）。</td>
+            </tr>
+            <tr>
+              <td><strong>看全部 skill</strong></td>
+              <td>在输入框打 <code>/</code></td>
+              <td>菜单列出两个 provider 的 83 个 skill；pstack 的 56 个保留原名，Matt 的 <code>tdd</code> / <code>teach</code> 因重名改为 <code>matt-tdd</code> / <code>matt-teach</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>按文章章节索引</h3>
+
+      <p>不是每个章节都有一组新命令；下面这张表把第 00–11 章和该章最对口的命令对上，方便你读到哪查到哪。</p>
+
+      <div class="table-wrap">
+        <table class="chapter-table">
+          <thead><tr><th>章节</th><th>对口的命令 / 原则 / playbook</th><th>它们回答什么</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>00 先看结论</strong></td>
+              <td><code class="cmd">/poteto-mode</code> <code class="cmd">/poteto-help</code> <code class="cmd">/ask-matt</code></td>
+              <td>从哪进门：主入口、pstack 路由、Matt 路由。</td>
+            </tr>
+            <tr>
+              <td><strong>01 主要能力</strong></td>
+              <td><code class="cmd">/grill-me</code> <code class="cmd">/to-spec</code> <code class="cmd">/to-tickets</code> <code class="cmd">/matt-tdd</code> <code class="cmd">/code-review</code></td>
+              <td>一张图看清需求设计、计划实施、复盘审核三栏怎么接上。</td>
+            </tr>
+            <tr>
+              <td><strong>02 规则越多越不听话</strong></td>
+              <td>—（本章是动机，不是命令）</td>
+              <td>解法在第 08 章：<code class="cmd">/correct</code>、<code class="cmd">/no-prose</code>，以及原则 <code class="cmd">encode lessons in structure</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>03 先复述目标</strong></td>
+              <td><code class="cmd">/in-your-own-words</code> <code class="cmd">/bro</code> <code class="cmd">/ketchup</code> <code class="cmd">/recall</code>；Matt：<code class="cmd">/grill-me</code> <code class="cmd">/grill-with-docs</code></td>
+              <td>让它在动手前把目标和问题说回来；用连续追问把决定树的每一支问清。</td>
+            </tr>
+            <tr>
+              <td><strong>04 词汇量决定需求</strong></td>
+              <td><code class="cmd">/reframe</code> <code class="cmd">/sharpen</code> <code class="cmd">/technical-writing</code>；Matt：<code class="cmd">/domain-modeling</code></td>
+              <td>找词、把 prompt 磨得更专业；把共享语言落成 GLOSSARY 与 ADR。</td>
+            </tr>
+            <tr>
+              <td><strong>05 先理解再动手</strong></td>
+              <td><code class="cmd">/how</code> <code class="cmd">/why</code> <code class="cmd">/teach</code> <code class="cmd">/recall</code>；Matt：<code class="cmd">/research</code> <code class="cmd">/ask-matt</code></td>
+              <td>现在怎么跑、为什么长这样、外部事实是什么。</td>
+            </tr>
+            <tr>
+              <td><strong>06 设计是实验</strong></td>
+              <td><code class="cmd">/architect</code> <code class="cmd">/arena</code> <code class="cmd">/swarm</code> <code class="cmd">/interrogate</code> <code class="cmd">/figure-it-out</code>；Matt：<code class="cmd">/to-spec</code> <code class="cmd">/to-tickets</code> <code class="cmd">/prototype</code> <code class="cmd">/improve-codebase-architecture</code></td>
+              <td>先定形状再写代码；把聊清楚的共识变成 spec 与可执行的 tickets。</td>
+            </tr>
+            <tr>
+              <td><strong>07 证据链</strong></td>
+              <td><code class="cmd">/tdd</code> <code class="cmd">/blast-radius</code> <code class="cmd">/benchmark-checklist</code> <code class="cmd">/create-verification-skill</code> <code class="cmd">/maintain-verification-skill</code> <code class="cmd">/create-formal-verification-skill</code> <code class="cmd">/maintain-formal-verification-skill</code> <code class="cmd">/statechart</code>；Matt：<code class="cmd">/matt-tdd</code> <code class="cmd">/diagnosing-bugs</code> <code class="cmd">/code-review</code> <code class="cmd">/pr</code></td>
+              <td>失败测试、影响半径、数字审查、真实界面验收；先复现再修，先红后绿，两轴审查。</td>
+            </tr>
+            <tr>
+              <td><strong>08 把纠正变成结构</strong></td>
+              <td><code class="cmd">/correct</code> <code class="cmd">/no-prose</code> <code class="cmd">/no-comments</code> <code class="cmd">/unslop</code> <code class="cmd">/reflect</code> <code class="cmd">/technical-writing</code>；Matt：<code class="cmd">/retro</code> <code class="cmd">/improve-codebase-architecture</code> <code class="cmd">/writing-for-agents</code></td>
+              <td>从历史找错误类并外置；把一次会话的教训写回下一次的 agent 环境。</td>
+            </tr>
+            <tr>
+              <td><strong>09 上下文是预算</strong></td>
+              <td><code class="cmd">guard the context window</code> <code class="cmd">never block on the human</code> <code class="cmd">separate before serializing shared state</code>；Matt：<code class="cmd">/handoff</code></td>
+              <td>这三条是原则名；把当前会话压成交接文档，给下一个 agent 接手。</td>
+            </tr>
+            <tr>
+              <td><strong>10 夜里也能跑</strong></td>
+              <td><code class="cmd">/show-me-your-work</code> <code class="cmd">/ketchup</code> <code class="cmd">/figure-it-out</code>；Matt：<code class="cmd">/implement</code> <code class="cmd">/implement-spec</code>；playbook：<code class="cmd">autonomous-run</code> <code class="cmd">pause-safely</code> <code class="cmd">session-pickup</code> <code class="cmd">autopilot-full</code> <code class="cmd">autopilot-stack</code> <code class="cmd">babysit</code> <code class="cmd">shipping</code></td>
+              <td>长跑留决策日志，早上补进度；把 spec 真正落成代码；队列自动跑到合并。</td>
+            </tr>
+            <tr>
+              <td><strong>11 落地路线</strong></td>
+              <td><code class="cmd">/poteto-mode</code> <code class="cmd">/in-your-own-words</code> <code class="cmd">/sharpen</code> <code class="cmd">/to-spec</code> <code class="cmd">/to-tickets</code> <code class="cmd">/matt-tdd</code> <code class="cmd">/code-review</code> <code class="cmd">/create-verification-skill</code> <code class="cmd">/correct</code> <code class="cmd">/poteto-help</code></td>
+              <td>从配置到第一个任务，再把验收和规则固化下来。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>全部 83 个 skill：按功能分组</h3>
+
+      <p>下面每个都是你可以在输入框里敲 <code>/</code> 点名的 skill。表里的英文就是 skill 名（<code>/</code> 后面敲的那部分）；中文说明写的是“它做什么、你拿到什么”。先列 pstack 的 32 个流程 skill，再列 Matt 的 27 个工程 skill；pstack 的 24 条原则和 22 套 playbook 在后面单独成表。</p>
+
+      <h4>入口与路由</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/poteto-mode</code></td><td>主入口。给它目标和一个能检查的完成条件，它匹配 22 套 playbook 之一，把步骤抄进 todo，并在每一步按需调用其他 skill；也可以直接说“new task”切换任务。</td></tr>
+            <tr><td><code class="cmd">/poteto-help</code></td><td>不知道用哪个 skill、playbook 或原则时问它：它给出推荐和一段可以直接发送的 prompt，并链接到依据；自己不启动任务。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>对齐、沟通与补上下文</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/in-your-own-words</code></td><td>让 agent 用自己的话复述：它以为你的目标是什么、真正要解决的问题是什么。错了在这一步改，成本是一条消息，而不是一次错误的修复。</td></tr>
+            <tr><td><code class="cmd">/sharpen</code></td><td>只改写、不执行：把 prompt 改成“更深但不更大”的版本，补上顶级专业者会要的方法、原料、证据和实验，同时把产品或偏好上的选择留给你。</td></tr>
+            <tr><td><code class="cmd">/reframe</code></td><td>给出 8–12 个专家术语，按“会多大程度改变你要建的东西”排序；每个附真实项目链接、相邻领域的类比与边界，最后用新词重写你的描述。</td></tr>
+            <tr><td><code class="cmd">/bro</code></td><td>把 AI 的最后一条回复换成平实的大白话，不带行话；适合给不读代码的人看。</td></tr>
+            <tr><td><code class="cmd">/ketchup</code></td><td>补上“你上次说话到现在发生了什么”：大白话 + 小图 / 小截图；列出所有等你拍板的事，每项附它的建议、证据和风险，让你只看回复就能决定。</td></tr>
+            <tr><td><code class="cmd">/recall</code></td><td>从你最近的聊天、当前状态和共享记录（用户报告、旧修复、事故）重建一份紧凑的现状 brief：做到哪、下一步、哪里不对、未决问题。适合旧话题开新会话前用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>理解与设计</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/how</code></td><td>只读子代理读代码，讲清“现在怎么跑”：入口、运行时流程、关键类型、隐式约定和坑；产出是一张能走的调用链。</td></tr>
+            <tr><td><code class="cmd">/why</code></td><td>从 commit、PR 讨论、issue 里回答“为什么长这样”。必须引用记录；自己的推断要标明；记录没回答的就明说“不知道”。</td></tr>
+            <tr><td><code class="cmd">/teach</code></td><td>把 how 和 why 合成一层层加细节的理解：从最小模型开始，每加一层对应一个真实问题。适合“我还是不信，说服我”。</td></tr>
+            <tr><td><code class="cmd">/architect</code></td><td>写代码前先定类型、签名与模块边界：追踪所有相关系统，画两种不同结构，选“每块状态一个所有者、每个任务一种做法、调用方知道最少”的那版；大规模或有争议时会带 arena。</td></tr>
+            <tr><td><code class="cmd">/arena</code></td><td>N 个候选并行做同一个设计/代码 brief，各在自己的 worktree 或目录；跨厂商 judge 按 rubric 打分；协调者读完所有候选，选一个 base，把落选者的强项嫁接进去，再验证。</td></tr>
+            <tr><td><code class="cmd">/swarm</code></td><td>N 个 worker 并行做独立切片、覆盖矩阵、竞速臂或探索分区，各自有范围和检查，返回 PASS / ISSUES / BLOCKED；最后合并成一份紧凑报告，列出空缺和掉队的 worker。</td></tr>
+            <tr><td><code class="cmd">/interrogate</code></td><td>让配置里的其他模型当对手，真跑代码去破坏这个改动和它的意图；只有“重跑命令能证明破坏”的发现才保留；报告只列发现和对手，不自动改代码。</td></tr>
+            <tr><td><code class="cmd">/typescript-best-practices</code></td><td>把类型系统原则变成具体规则：判别联合、边界用 unknown、穷尽检查、类型从 schema 生成等。不会自动加载，处理 <code>.ts</code> / <code>.tsx</code> 时点名。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>验证与证据</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/tdd</code></td><td>先写最小的、因预期原因失败的测试，再做修复，再重跑。如果测试需要大套 harness 或脆弱的 mock，它会说明并用最接近的可执行检查替代。</td></tr>
+            <tr><td><code class="cmd">/blast-radius</code></td><td>找出改动在 diff 之外可能弄坏什么：先问“它为什么安全，那个为真的事实是什么”，再用真实代码/构建/调用方证明，而不是写一堆分析。</td></tr>
+            <tr><td><code class="cmd">/benchmark-checklist</code></td><td>在信任或汇报一个数字前过七问：瓶颈在哪、基线调过没、物理上限、失败和错误算没算、可重复（至少交替 5 次看中位数和范围）、端到端是否真的更快、计时区间里是否真在干活。</td></tr>
+            <tr><td><code class="cmd">/create-verification-skill</code></td><td>为项目生成 <code>verify-&lt;app&gt;</code> skill：Launch、Doctor、Drive、Evidence、Cleanup、Feature map 六块，并先拿已知正常和已知出错的版本证明它能 PASS / FAIL。</td></tr>
+            <tr><td><code class="cmd">/maintain-verification-skill</code></td><td>定期审计 verify skill 和功能地图是否还诚实：每个功能一个源码读者并行读一遍，再起一次真实会话逐项驱动；最多提一个只包含已证明修正的 PR。</td></tr>
+            <tr><td><code class="cmd">/create-formal-verification-skill</code></td><td>在 bug 代价最高、测试最难碰到的地方生成项目内形式化验证 skill：并发、重试、状态机、parser、unsafe 代码，选最合适的工具，证明一个属性。</td></tr>
+            <tr><td><code class="cmd">/maintain-formal-verification-skill</code></td><td>代码改动后把形式化验证拉回真实：找出碰过已验证代码的 commit，更新模型/harness/属性，重跑，并判断每个失败是验证漂移还是代码 bug。</td></tr>
+            <tr><td><code class="cmd">/statechart</code></td><td>用 TLA+ 模型 + TLC 或 Lean 4 证明检查状态机/协议，并画成 Mermaid；TLA+ 报告最短 bug 路径，Lean 4 报告引理图、证明树、缺口和失败步骤。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>清理、写作与沉淀</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/unslop</code></td><td>去掉写作里的 AI 腔和模板味：直接说、删填充、别堆并列、别用空泛的大词；可用在 PR 描述、commit、文档和文章上。</td></tr>
+            <tr><td><code class="cmd">/no-comments</code></td><td>把 diff / 相关文件交给 Comment Sicko：只留许可证头、公开 API 的文档注释、解释外部约束的 issue/RFC 链接、外部依赖强制的行为等；其余删掉，并对自己代码里的“意外”要求用重命名、提取、类型或测试来表达。</td></tr>
+            <tr><td><code class="cmd">/no-prose</code></td><td>审计给 agent 看的说明文字：能用代码、类型、lint、测试强制的就换成强制；删掉不再有用的说明书；剩下的用“盲测”判断是真有用还是占位。</td></tr>
+            <tr><td><code class="cmd">/technical-writing</code></td><td>写或审文档、README、RFC、PR 描述、commit message 时上标准：Diátaxis 结构 + Google 开发者风格句子 + STE 指令规则 + Global English 句法。</td></tr>
+            <tr><td><code class="cmd">/correct</code></td><td>从历史里找“错误类”，在同一个错再次发生前修掉：能改到架构/类型就不靠记忆，其次 lint 和测试，最后才是文档；每条规则先证明对应检查会在真实的旧错上失败；保留规则到执行器的对照表。</td></tr>
+            <tr><td><code class="cmd">/reflect</code></td><td>从当前会话里挖可长期复用的教训，并把每条落成对现有 skill 的具体编辑。说 reflect 时用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>长任务与审计</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/figure-it-out</code></td><td>没有更窄的 playbook 合适时（大迁移、多目标的大改动、要人在离开后复查的活），先设计一套可审计的流程：按任务配强度、跑假设循环、记录决策。</td></tr>
+            <tr><td><code class="cmd">/show-me-your-work</code></td><td>为长跑或无人值守的工作保留可审计的决策日志：TSV，每行一个决定（时间、阶段、决定、理由、证据、结果）；默认留在本地，审查者需要时再提交。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Matt 的工程 skill：27 个（和 pstack 在同一个输入框）</h3>
+
+      <p>Matt 的 skill 解决的是 pstack 没覆盖的几段：把需求问成选择题、把共识落成 spec 和 tickets、先复现再诊断、把一次会话的教训写成下一次的环境。上游 27 个全部打包；同名冲突的 <code>tdd</code> / <code>teach</code> 在这里叫 <code>/matt-tdd</code> / <code>/matt-teach</code>。</p>
+
+      <h4>需求与设计</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/grill-me</code></td><td>对一个计划做不留情面的追问：沿决策树逐支提问，每题给出推荐答案，直到共识足够清楚再停。</td></tr>
+            <tr><td><code class="cmd">/grilling</code></td><td>grilling 的通用入口：把计划、决定或想法拿来压测，反复追问到每个分支都有答案。</td></tr>
+            <tr><td><code class="cmd">/grill-with-docs</code></td><td>边追问边落文档：调用 <code>domain-modeling</code>，把共识写进 <code>GLOSSARY.md</code> 和 ADR。</td></tr>
+            <tr><td><code class="cmd">/to-spec</code></td><td>把当前对话里已经聊清楚的共识合成一份 spec，直接发到项目的 issue tracker；不再采访，只做综合。</td></tr>
+            <tr><td><code class="cmd">/to-tickets</code></td><td>把计划、spec 或当前对话切成一组 tracer-bullet ticket：每个都能端到端验证，并写明阻塞边，发到配置的 tracker。</td></tr>
+            <tr><td><code class="cmd">/to-questionnaire</code></td><td>把“你一个人还答不全”的决定转成一份问卷，交给真正知道答案的人去填。</td></tr>
+            <tr><td><code class="cmd">/wait-what</code></td><td>叫停：上一条消息没讲明白，请对方换个方式重讲，而不是继续往下走。</td></tr>
+            <tr><td><code class="cmd">/wayfinder</code></td><td>把大到一次会话装不下的工作规划成 tracker 上一张共享的决策地图，逐个解决，直到通往目标的路径清楚。</td></tr>
+            <tr><td><code class="cmd">/triage</code></td><td>让 issue 和外部 PR 走过一套分诊状态机：分类、核实、必要时 grill，再写成 agent 可以直接开工的 brief。</td></tr>
+            <tr><td><code class="cmd">/ask-matt</code></td><td>不知道在 Matt 的 skill 之间该选哪一个、走哪条流程时问它；它是路由器，不替你启动任务。</td></tr>
+            <tr><td><code class="cmd">/setup-matt-pocock-skills</code></td><td>把一个仓库配置好：issue tracker、triage 标签词汇、领域文档布局；第一次用其他 Matt 工程 skill 前跑一次。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>实施、诊断与架构</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/implement</code></td><td>按一份 spec 或一组 tickets 把工作真正写出来。</td></tr>
+            <tr><td><code class="cmd">/implement-spec</code></td><td>把 <code>/to-spec</code> 和 <code>/to-tickets</code> 的产出落成代码，按 ticket 的阻塞边顺序推进。</td></tr>
+            <tr><td><code class="cmd">/matt-tdd</code></td><td>测试驱动：先写失败测试，再做最小实现，再重构。强调集成测试和用户可观察行为，而不是断言内部实现。</td></tr>
+            <tr><td><code class="cmd">/diagnosing-bugs</code></td><td>难 bug 与性能回归的诊断循环：先搭反馈回路、写失败测试复现，再用二分、观察和最小化定位根因；禁止先猜后改。</td></tr>
+            <tr><td><code class="cmd">/codebase-design</code></td><td>深模块的共享词汇：设计或改进模块接口、找加深机会、决定 seam 放哪、让代码更容易被 agent 导航。</td></tr>
+            <tr><td><code class="cmd">/domain-modeling</code></td><td>建立和磨尖项目的领域模型：讨论术语、写或改 <code>GLOSSARY.md</code>、记录或修改 ADR。</td></tr>
+            <tr><td><code class="cmd">/research</code></td><td>对着高可信的一手来源调查一个问题，把结论连同引用写成仓库里的一份 Markdown。</td></tr>
+            <tr><td><code class="cmd">/prototype</code></td><td>为回答一个设计问题写一次性原型：验证状态模型或逻辑手感、看看 UI 该长什么样；原型不是正式代码。</td></tr>
+            <tr><td><code class="cmd">/wizard</code></td><td>生成一个交互式 bash wizard，把只有人能做的步骤（配基础设施、放密钥、切控制台）一步步带着走完。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>复盘、审查与写作</h4>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>命令</th><th>它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">/retro</code></td><td>对一次编码会话做复盘：哪些判断对、哪里绕远、下次应该改环境、规则、skill 还是流程。</td></tr>
+            <tr><td><code class="cmd">/handoff</code></td><td>把当前会话压成一份交接文档，放到系统临时目录并给出路径，让另一个 agent 直接接手。</td></tr>
+            <tr><td><code class="cmd">/code-review</code></td><td>从某个固定点（commit / branch / tag / merge-base）审变更：Standards（是否守本仓库规范）与 Spec（是否符合需求）两轴并行出报告。</td></tr>
+            <tr><td><code class="cmd">/improve-codebase-architecture</code></td><td>扫描代码库找加深模块的机会，先给一份可视 HTML 报告，再对被选中的候选逐一 grill。</td></tr>
+            <tr><td><code class="cmd">/pr</code></td><td>在要写 PR 正文时使用：按仓库约定整理变更、验证证据和风险。</td></tr>
+            <tr><td><code class="cmd">/writing-for-agents</code></td><td>写或改 skill、AGENTS.md、CLAUDE.md 时，按“给 agent 看的文档”标准来写：少叙述、可执行、有边界。</td></tr>
+            <tr><td><code class="cmd">/matt-teach</code></td><td>在当前工作区里教用户一个新技能或概念，用真实任务和分层模型讲清楚。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>24 条原则：把它们当“转向词”用</h3>
+
+      <p>
+        24 条原则各自也是一个 skill（文件在 <code>skills/principle-*</code>），但<strong>不要当命令敲</strong>。
+        用法是在对话里直接喊名字：<code class="cmd">use subtract before you add</code>、<code class="cmd">apply prove it works</code>、<code class="cmd">separate before serializing shared state</code>。
+        <code class="cmd">/poteto-mode</code> 每个多步任务都会读它们的索引，并在回复里点名用了哪条、改变了哪个决定。
+        点名了原则却没有对应决定，等于没有应用。
+      </p>
+
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>原则名</th><th>它在要求什么</th></tr></thead>
+          <tbody>
+            <tr class="tbl-group"><td colspan="2"><strong>核心 · 决定建多少、何时重想设计</strong></td></tr>
+            <tr><td><code class="cmd">laziness protocol</code></td><td>能删就删，选解决问题的最小改动；优先删除，而不是再加一层。</td></tr>
+            <tr><td><code class="cmd">foundational thinking</code></td><td>写逻辑之前先定核心数据结构。</td></tr>
+            <tr><td><code class="cmd">redesign from first principles</code></td><td>把新需求当成一开始就在，重新整合，而不是在旧结构上打补丁。</td></tr>
+            <tr><td><code class="cmd">attack the premise</code></td><td>两次以上修复失败后，写下它们共享的前提，下一次修复前直接验证这个前提。</td></tr>
+            <tr><td><code class="cmd">subtract before you add</code></td><td>先移除死重量，再往上建。</td></tr>
+            <tr><td><code class="cmd">minimize reader load</code></td><td>合并层、隐藏状态，以及读者必须在脑里同时维护的东西。</td></tr>
+            <tr><td><code class="cmd">outcome-oriented execution</code></td><td>重写要收敛到目标设计，不要为了兼容而保留一次性状态。</td></tr>
+            <tr><td><code class="cmd">experience first</code></td><td>用户得到的结果优先于实现方便。</td></tr>
+            <tr><td><code class="cmd">exhaust the design space</code></td><td>没有先例时，做两三个互相竞争的原型。</td></tr>
+            <tr><td><code class="cmd">build the lever</code></td><td>让 agent 写下能重复或证明工作的脚本、工具或 skill；能脚本化的步骤就脚本化，agent 只做判断。</td></tr>
+            <tr class="tbl-group"><td colspan="2"><strong>架构 · 状态、校验、兼容放在哪</strong></td></tr>
+            <tr><td><code class="cmd">model the domain</code></td><td>把重复规则编码进一个结构，而不是散落在条件判断里。</td></tr>
+            <tr><td><code class="cmd">boundary discipline</code></td><td>在边界做校验，内部信任类型。</td></tr>
+            <tr><td><code class="cmd">type system discipline</code></td><td>让非法状态不可表示。</td></tr>
+            <tr><td><code class="cmd">make operations idempotent</code></td><td>重试都收敛到同一个终态。</td></tr>
+            <tr><td><code class="cmd">migrate callers then delete legacy APIs</code></td><td>迁移调用方和删除旧 API 在一次变更里完成。</td></tr>
+            <tr><td><code class="cmd">separate before serializing shared state</code></td><td>先消除共享，再加协调（比如锁）。</td></tr>
+            <tr class="tbl-group"><td colspan="2"><strong>验证 · 什么算证据</strong></td></tr>
+            <tr><td><code class="cmd">prove it works</code></td><td>验证真实产物，不是代理指标；“构建过了”不算。</td></tr>
+            <tr><td><code class="cmd">fix root causes</code></td><td>先复现、追踪到根因，再改代码。</td></tr>
+            <tr><td><code class="cmd">sequence work into verifiable units</code></td><td>每个小单元以一次检查结束，再开始下一单元。</td></tr>
+            <tr><td><code class="cmd">test behavior, not implementation</code></td><td>断言代码使用者能观察到的行为，这样内部改动不会误报、行为坏了却会报。</td></tr>
+            <tr><td><code class="cmd">explain the number</code></td><td>说清什么限制了数字、排除测错了对象，再让人信；<code class="cmd">/benchmark-checklist</code> 是它的七问版。</td></tr>
+            <tr class="tbl-group"><td colspan="2"><strong>委派 · 并行和上下文</strong></td></tr>
+            <tr><td><code class="cmd">guard the context window</code></td><td>大块阅读路由给子代理，主会话只留结论。</td></tr>
+            <tr><td><code class="cmd">never block on the human</code></td><td>可逆工作先做，再把结果和需要拍板的事摆给人看；不要停在等待里。</td></tr>
+            <tr class="tbl-group"><td colspan="2"><strong>元 · 把教训写进结构</strong></td></tr>
+            <tr><td><code class="cmd">encode lessons in structure</code></td><td>同一条建议被重复说两次，就把它变成 lint、检查或脚本；<code class="cmd">/correct</code> 把它用到整个仓库。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>22 套 playbook：<code>/poteto-mode</code> 的内部路线</h3>
+
+      <p>playbook 不是你能敲的命令；它们是 <code>/poteto-mode</code> 匹配后抄进 todo 的步骤剧本。下表对应 <code>skills/poteto-mode/playbooks/</code> 下的 22 个文件。</p>
+
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>playbook</th><th>什么时候匹配 / 它做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">investigation</code></td><td>只读问题：追代码、按需补 why、给出带引用的解释；有多个方案时给推荐和权衡表。</td></tr>
+            <tr><td><code class="cmd">bug-fix</code></td><td>有缺陷要修：先复现，再追根因，修复，验证；委托子代理但主会话保持主导。</td></tr>
+            <tr><td><code class="cmd">perf-issue</code></td><td>有明确测量数字的慢：先测后改，每个修复对应一次测量，而不是读代码猜。</td></tr>
+            <tr><td><code class="cmd">hillclimb</code></td><td>围绕一个可测指标持续迭代到目标：计划、跑假设循环、审查每轮尝试。</td></tr>
+            <tr><td><code class="cmd">runtime-forensics</code></td><td>在线进程 / 运行时症状：插桩活进程，不靠读源码推演；产出是带引用的诊断，不是修复。</td></tr>
+            <tr><td><code class="cmd">trace-forensics</code></td><td>从已有的 trace、日志或捕获物做诊断。</td></tr>
+            <tr><td><code class="cmd">feature</code></td><td>新行为：先设计，委托实现，主会话负责验证。</td></tr>
+            <tr><td><code class="cmd">refactoring</code></td><td>只改结构、不改行为：你负责契约，结构可以变。</td></tr>
+            <tr><td><code class="cmd">prototype</code></td><td>为一个设计决定写一次性原型：原型是工具，不是正式代码；之后才用 Feature 真正实现。</td></tr>
+            <tr><td><code class="cmd">visual-parity</code></td><td>逐像素对齐基线：基线是规格，用图像 diff 验证，不靠肉眼。</td></tr>
+            <tr><td><code class="cmd">authoring-a-skill</code></td><td>编写或修改 skill 时走它：skill 的措辞和结构由你负责。</td></tr>
+            <tr><td><code class="cmd">eval</code></td><td>实验设计：计划、盲测、运行、综合；按改动缩放，只保留能改变合并决定的控制项。</td></tr>
+            <tr><td><code class="cmd">babysit</code></td><td>盯一个 PR 或 PR 栈往 merge-ready 推：声明模式，一次清一个，到人该拍板的地方停下。</td></tr>
+            <tr><td><code class="cmd">shipping</code></td><td>交付已验证的栈：独立验证每个 PR，只从根上 land 已验证的那一跑，然后放手。</td></tr>
+            <tr><td><code class="cmd">autonomous-run</code></td><td>在你不在时的长跑：定义 done，然后驱动到它，不中途停。</td></tr>
+            <tr><td><code class="cmd">autopilot-full</code></td><td>自动跑一个队列：每个 PR 一个 owner 从建到合；合并前由没写过这段代码的验证 swarm 证明；只有合并那个 patch 的干净结论才授权合并。</td></tr>
+            <tr><td><code class="cmd">autopilot-stack</code></td><td>跑 autopilot-full，但不合并：停在 PR 栈的合并天花板。</td></tr>
+            <tr><td><code class="cmd">session-pickup</code></td><td>接上一个会话或暂停点：读旧的记录，不重做。</td></tr>
+            <tr><td><code class="cmd">pause-safely</code></td><td>你明确说要暂停 / 下线 / 重启时：完成或退回当前步骤，提交 WIP checkpoint，写恢复说明；“继续干”不会触发暂停。</td></tr>
+            <tr><td><code class="cmd">multi-phase-plan</code></td><td>交付物本身是多阶段计划：只写计划、不实现，供人按证据逐项审计。</td></tr>
+            <tr><td><code class="cmd">worktree-cleanup</code></td><td>清理 worktree / 模拟器：先快照并审计磁盘，再按大小、年龄、合并状态、未提交内容、PR 状态分类并给出处理建议。</td></tr>
+            <tr><td><code class="cmd">opening-a-pr</code></td><td>其他每个 playbook 结束时都会调用：把 diff 收成一个专注的 PR。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>两个 subagent</h3>
+
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <thead><tr><th>名称</th><th>身份与用法</th></tr></thead>
+          <tbody>
+            <tr><td><code class="cmd">poteto-agent</code></td><td><code>/poteto-mode</code> 在跑任务时给“写代码 / 辅助任务”派出的后台子代理。它会先完整读 <code>poteto-mode</code> 的 <code>SKILL.md</code>（包括内联的原则索引）；每个新任务派一个新的，只有在 poteto-mode 明确说的严格情况下才恢复旧的。不要用通用的 generalPurpose 子代理替代，否则会跳过这次阅读、产生偏移。</td></tr>
+            <tr><td><code class="cmd">comment-sicko</code></td><td><code>/no-comments</code> 叫来的只读“注释厌恶者”：按一张很短的保留清单审 diff，删掉叙述性注释、被注释掉的尸体和“先这样”的说明；对自家代码里的意外要求改成重命名/提取/类型/测试。它只报告、不写应用代码，被接受的 flag 由 <code>/no-comments</code> 从根因修掉。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>别搞混：不在 pstack 里的命令</h3>
+
+      <p>有些名字在文章、指南或工作流里会出现，但它们不属于 pstack-for-dsh 这个插件，或者已经不是原来的叫法：</p>
+
+      <ul>
+        <li><code class="cmd">/setup-pstack</code>、<code class="cmd">/ketchup-video</code>、<code class="cmd">/automate-me</code>、<code class="cmd">/make-bot-ui</code>：上游 pstack 里有，但 pstack-for-dsh 0.4.1 没有打包。模型选择交给 DSH 的 provider 设置；视频 ketchup 如果还需要，回上游仓库单独取。</li>
+        <li><code class="cmd">benny</code>：上游的一套休眠自动化包，DSH 包里没有带，也不是 subagent 或 slash 命令。</li>
+        <li><code class="cmd">/deslop</code>、<code class="cmd">control-cli</code>、<code class="cmd">control-ui</code>：在 <code>cursor-team-kit</code> 插件里，不在 pstack。没有 <code>/deslop</code> 时，用大白话要同样的结果：删掉叙述注释、无依据的 guard、死的兼容路径和无关改动。</li>
+        <li><code class="cmd">/create-skill</code>、<code class="cmd">/autopilot</code>、<code class="cmd">/in-cloud</code>、<code class="cmd">/add-plugin</code>：Cursor 自带或 Cursor 插件命令。DSH 里安装走 Plugins；<code class="cmd">autopilot-full</code>、<code class="cmd">autopilot-stack</code> 是 playbook，不是 slash 命令。</li>
+        <li><code class="cmd">/loop</code>：Cursor 自带的唤醒机制；在 DSH 里 <code class="cmd">autonomous-run</code> 仍是 playbook，唤醒由宿主负责。</li>
+        <li><code class="cmd">tdd</code> / <code class="cmd">teach</code>：pstack 和 Matt 都有同名 skill；Matt 的两个在这个插件里改叫 <code class="cmd">/matt-tdd</code> 和 <code class="cmd">/matt-teach</code>。</li>
+      </ul>
+
+      <div class="callout callout-note">
+        <div class="callout-label">一句话判断</div>
+        <p>如果你不确定一个功能是“命令”、“playbook”还是“原则”：能直接敲在输入框里的名字多半是 skill；<code>/poteto-mode</code> 内部选出来的路线是 playbook；你在对话里喊出来纠正判断的那句话是原则。这三层经常在同一个任务里一起出现。</p>
+      </div>
+    </section>
+
+    <section class="section" id="glossary">
+      <header class="sec-head">
+        <div class="sec-no">13</div>
+        <div>
+          <p class="kicker">Glossary & Sources</p>
+          <h2>术语小抄与来源</h2>
+        </div>
+      </header>
+
+      <div class="prereq">
+        <div class="prereq-top"><span class="prereq-icon">◇</span><span>本节背景知识</span><span class="difficulty">门槛 · 无</span></div>
+        <p>这一节不引入新概念，只把文中出现的词收在一起，方便回头查。读不完正文，也可以先看这张表。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>词</th><th>大白话解释</th><th>在本文哪里出现</th></tr></thead>
+          <tbody>
+            <tr><td><strong>agent</strong></td><td>能自己读文件、跑命令、改代码的 AI 工作者。</td><td>全文</td></tr>
+            <tr><td><strong>上下文</strong></td><td>模型一次能看见的全部信息，像一张有限的工作台。</td><td>02、09</td></tr>
+            <tr><td><strong>playbook</strong></td><td>按任务类型预写好的步骤清单，比如“修 bug”“做性能”。</td><td>00、06</td></tr>
+            <tr><td><strong>skill</strong></td><td>一件可被调用的专门能力，比如“复述目标”“审问 diff”。</td><td>03–10</td></tr>
+            <tr><td><strong>subagent</strong></td><td>被派去独立读文件、查资料、跑检查的 agent，只把摘要交回来。</td><td>09</td></tr>
+            <tr><td><strong>worktree</strong></td><td>同一个仓库的独立工作目录，两个任务改文件互不影响。</td><td>06、09、11</td></tr>
+            <tr><td><strong>verification skill</strong></td><td>为某个应用写的验收剧本：怎么启动、怎么点、留什么证据、怎么清理。</td><td>07</td></tr>
+            <tr><td><strong>benchmark</strong></td><td>在固定条件下测量性能。条件说不清，数字就没有意义。</td><td>07</td></tr>
+            <tr><td><strong>PR 栈</strong></td><td>一串有依赖关系的提交，后一个建在前一个之上。</td><td>10</td></tr>
+            <tr><td><strong>合并天花板</strong></td><td>从栈底往上连续通过的最高一层 PR。它上面的都不能合，不能跳着合。</td><td>10</td></tr>
+            <tr><td><strong>幂等键</strong></td><td>让同一个请求重复到达也只生效一次。解决“重复通知”那类问题。</td><td>05</td></tr>
+            <tr><td><strong>消融实验</strong></td><td>拿掉一部分，看结果是否真的变差；用来判断一条规则到底有没有用。</td><td>08</td></tr>
+            <tr><td><strong>Grilling</strong></td><td>用连续追问把计划、决定或想法的决策树逐支问清；Matt 把它做成一道道带推荐答案的选择题。</td><td>01、03、06</td></tr>
+            <tr><td><strong>spec</strong></td><td>从已经聊清楚的共识合成的一份可执行契约，不是新采访，也不引入新需求。</td><td>06</td></tr>
+            <tr><td><strong>tickets</strong></td><td>按 tracer bullet 切的执行单元，每个都能端到端验证，并写明阻塞边和先后顺序。</td><td>06</td></tr>
+            <tr><td><strong>deep module</strong></td><td>接口很小、内部很深的模块：用最少的表面积包住复杂实现，让调用方和 agent 都更容易理解。</td><td>08</td></tr>
+            <tr><td><strong>ADR</strong></td><td>记录一个架构决定及其理由的短文档；通常和 GLOSSARY 一起随 grilling 更新。</td><td>04</td></tr>
+            <tr><td><strong>handoff</strong></td><td>把当前会话压缩成一份交接文档，给下一个 agent 接手，而不是把整个上下文原样带走。</td><td>09</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>我读的材料</h3>
+
+      <div class="note-list">
+        <div class="note-item">
+          <span class="note-tag">中文报道</span>
+          <div>
+            <strong>《浏览破千万！全网刷屏的「土豆姐」提示词，核心居然这么简单？》</strong><br>
+            程序员鱼皮，2026-12-10。本文的四个主题、50 / 400 行规则对比、8,300 / 13,000 行代码对照、31% / 61% 数字均出自这里。
+            <a href="https://mp.weixin.qq.com/s/oJr1aAxwHp5D3cqSGO3p2w" target="_blank" rel="noopener">mp.weixin.qq.com/...</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">源码</span>
+          <div>
+            <strong>cursor/plugins · pstack</strong><br>
+            pstack 的 README、22 个 playbook、24 条原则、全套 skill 都在这里。本文对流程的描述主要对照这份仓库。
+            <a href="https://github.com/cursor/plugins/tree/main/pstack" target="_blank" rel="noopener">github.com/cursor/plugins/tree/main/pstack</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">官方指南</span>
+          <div>
+            <strong>The pstack guide</strong><br>
+            从 setup、poteto-mode、理解、设计、构建、验证、夜间运行到“变成你自己的”，是比 README 更完整的一手说明。
+            <a href="https://github.com/cursor/plugins/tree/main/pstack/docs/guide" target="_blank" rel="noopener">pstack/docs/guide</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">作者</span>
+          <div>
+            <strong>poteto（Lauren Tan）on X</strong><br>
+            她的公开分享、演示和偶尔的“我怎么用 agent”线程。
+            <a href="https://x.com/poteto" target="_blank" rel="noopener">x.com/poteto</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">原则清单</span>
+          <div>
+            <strong>pstack principles</strong><br>
+            文中提到的“深度优先”“证据优先”“guard the context window”等，都能在原则目录里找到原文。
+            <a href="https://github.com/cursor/plugins/tree/main/pstack#principles" target="_blank" rel="noopener">pstack/README · principles</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">Matt 源码</span>
+          <div>
+            <strong>mattpocock/skills</strong><br>
+            Matt Pocock 的工程与生产力 skill 集合：grilling、TDD、诊断、spec / tickets、code-review、retro、handoff 等。本文的 Matt 章节对照这份仓库。
+            <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills</a>
+          </div>
+        </div>
+        <div class="note-item">
+          <span class="note-tag">DSH 封装</span>
+          <div>
+            <strong>pstack-for-dsh 0.4.1</strong><br>
+            把 pstack（56 个 skill）和 Matt 的 27 个 skill 打进同一个 DSH 插件，并补了 prompt bar 与 <code>pstack_subagent</code>。
+            <a href="https://github.com/Sinkear/pstack-for-dsh" target="_blank" rel="noopener">github.com/Sinkear/pstack-for-dsh</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-label">关于数字</div>
+        <p>2,500 PR、10,000+ 合并、31% / 61% 优化、50 / 400 行规则遵循率、80% 提示词削减等，均来自公开分享或中文报道。本文没有独立复算，也不把它们当成普遍规律。请把它们当作<strong>方向性证据</strong>：它们说明“可能存在这种效应”，不证明“你的团队一定会得到同样结果”。</p>
+      </div>
+
+      <p>
+        最后，如果你只从这篇带走一件事，我希望是这一句：
+      </p>
+
+      <div class="quote-note">
+        <p>把需求问清，把验证做硬，把纠错变成环境改进。</p>
+        <cite>— 本文对 poteto / pstack 与 Matt Pocock 工程方法的一个压缩</cite>
+      </div>
+    </section>
+
+    <div class="section-end" aria-hidden="true">
+      <span>END OF NOTE</span>
+      <span>把需求问清 · 把验证做硬 · 把纠错变成环境改进</span>
+    </div>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>
+      <strong>工程 skill 的 blog · pstack × Matt Pocock</strong><br>
+      从一篇中文报道、pstack 仓库和 Matt Pocock 的 skills 出发，按一个任务的生命周期重新组织。既讲方法，也在第 12 章列出可查的命令、skill、playbook 与原则。
+    </p>
+    <p>
+      写于 2026 年 12 月 · 文中引用与数字以公开材料为准<br>
+      <a href="#main">回到正文</a> · <a href="#" id="backTop">回到顶部 ↑</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add('js');
+
+  var stored = null;
+  try { stored = localStorage.getItem('theme'); } catch (e) {}
+  if (stored === 'dark' || stored === 'light') {
+    root.setAttribute('data-theme', stored);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    root.setAttribute('data-theme', 'dark');
+  }
+
+  var toggle = document.getElementById('themeToggle');
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+    });
+  }
+
+  var progress = document.getElementById('progress');
+  function updateProgress() {
+    if (!progress) return;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
+    progress.style.width = pct.toFixed(2) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  var backTop = document.getElementById('backTop');
+  if (backTop) {
+    backTop.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc nav a'));
+  var sections = links.map(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    return document.getElementById(id);
+  }).filter(Boolean);
+
+  if ('IntersectionObserver' in window && sections.length) {
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove('active'); });
+        var a = byId[entry.target.id];
+        if (a) a.classList.add('active');
+      });
+    }, { rootMargin: '-18% 0px -72% 0px', threshold: 0 });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
+  var details = document.querySelector('.mobile-toc');
+  if (details) {
+    details.addEventListener('click', function (e) {
+      if (e.target.closest('a')) details.removeAttribute('open');
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1095,15 +1095,15 @@ opened. The complete license is preserved in
           <text x="591" y="258" class="t-muted" font-size="8" text-anchor="middle">cordis.patch.yml</text>
         </g>
 
-        <g id="node-skills" data-node-id="skills" data-node-label="技能 provider" tabindex="0" role="button" aria-label="聚焦技能 provider，55 个 SKILL.md, 插件包 · Host 侧" aria-pressed="false" data-node-kind="backend" data-node-sublabel="55 个 SKILL.md" data-node-tag="Host 侧" data-node-context="插件包 · Host 侧">
-          <title>技能 provider · 55 个 SKILL.md · 插件包 · Host 侧 · Host 侧</title>
+        <g id="node-skills" data-node-id="skills" data-node-label="技能 providers" tabindex="0" role="button" aria-label="聚焦技能 providers，83 个技能, 插件包 · Host 侧" aria-pressed="false" data-node-kind="backend" data-node-sublabel="83 个技能" data-node-tag="Host 侧" data-node-context="插件包 · Host 侧">
+          <title>技能 providers · 83 个技能 · 插件包 · Host 侧 · Host 侧</title>
           <rect x="518" y="338" width="146" height="68" rx="8" class="c-mask"/>
           <rect x="518" y="338" width="146" height="68" rx="8" class="c-backend" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-5;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(524 344) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="591" y="359" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">技能 provider</text>
-          <text x="591" y="376" class="t-muted" font-size="8" text-anchor="middle">55 个 SKILL.md</text>
+          <text data-node-label="" x="591" y="359" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">技能 providers</text>
+          <text x="591" y="376" class="t-muted" font-size="8" text-anchor="middle">83 个技能</text>
         <text x="591" y="394" class="t-backend" font-size="7" text-anchor="middle">Host 侧</text>
         </g>
 
@@ -1119,8 +1119,8 @@ opened. The complete license is preserved in
         <text x="591" y="520" class="t-backend" font-size="7" text-anchor="middle">包根行命中才会扫描</text>
         </g>
 
-        <g id="node-chip" data-node-id="chip" data-node-label="输入框上方 pstack 按钮" tabindex="0" role="button" aria-label="聚焦输入框上方 pstack 按钮，提示词 / 我的, 会话界面" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="提示词 / 我的" data-node-context="会话界面">
-          <title>输入框上方 pstack 按钮 · 提示词 / 我的 · 会话界面</title>
+        <g id="node-chip" data-node-id="chip" data-node-label="输入框上方 Prompt 按钮" tabindex="0" role="button" aria-label="聚焦输入框上方 Prompt 按钮，提示词 / 我的, 会话界面" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="提示词 / 我的" data-node-context="会话界面">
+          <title>输入框上方 Prompt 按钮 · 提示词 / 我的 · 会话界面</title>
           <rect x="627" y="598" width="168" height="52" rx="8" class="c-mask"/>
           <rect x="627" y="598" width="168" height="52" rx="8" class="c-frontend" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(633 604) scale(0.6875)">
@@ -1129,7 +1129,7 @@ opened. The complete license is preserved in
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" x="711" y="630.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">输入框上方 pstack 按钮</text>
+          <text data-node-label="" x="711" y="630.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">输入框上方 Prompt 按钮</text>
           <text x="711" y="645.1" class="t-muted" font-size="8" text-anchor="middle">提示词 / 我的</text>
         </g>
 
