@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Pstack for DSH",
-    "description": "Unofficial pstack port: rigorous agent workflow skills plus a reusable prompt bar below the composer.",
+    "description": "Engineering skill plugin for DeepSeek Harness: engineering skills and workflows from pstack + Matt Pocock, plus a reusable prompt bar and multi-model delegation.",
     "detail": "docs/DETAIL.md"
   }
 }

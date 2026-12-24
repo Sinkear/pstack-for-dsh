@@ -6,16 +6,26 @@
 # package.json `dsh.client` declaration. Without this row the host half/skills
 # work but the prompt-bar UI never loads.
 #
-# Row 2 registers the bundled skill tree with DSH's filesystem skill provider.
+# Row 2 registers the pstack skill tree with DSH's filesystem skill provider.
+# Row 3 registers Matt Pocock's engineering skills the same way; DSH scans only
+# one directory level, so each source gets its own provider row. Only the first
+# provider includes the project/user default roots, otherwise both providers
+# would surface every default-root skill twice.
 # The package root is resolved from the installed npm identity anchored at the
 # profile's Loader baseUrl, never as a path concatenated onto baseUrl, so a
 # linked checkout and an npm install both work.
 - insert:
     - id: pstack-for-dsh
       name: pstack-for-dsh
-    - id: pstack-for-dsh-skills
+    - id: pstack-for-dsh-pstack-skills
       name: '@deepseek-ai/dsh-skill-filesystem'
       config:
-        providerName: pstack-for-dsh
+        providerName: pstack-for-dsh-pstack
         includeDefaultRoots: true
-        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('pstack-for-dsh/package.json')), 'skills')
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('pstack-for-dsh/package.json')), 'skills', 'pstack')
+    - id: pstack-for-dsh-matt-skills
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: pstack-for-dsh-matt
+        includeDefaultRoots: false
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('pstack-for-dsh/package.json')), 'skills', 'matt')

@@ -1,7 +1,7 @@
 /**
  * Host half: `pstack_subagent` tool.
  *
- * A thin delegation tool for pstack's multi-model workflows. It starts one
+ * A thin delegation tool for multi-model workflows. It starts one
  * child through the Host's in-process `spawn` subagent provider, optionally
  * overriding the child route (`provider` + `model` + `reasoning_effort`) so
  * review panels can use a different model than the parent.
@@ -21,7 +21,7 @@ const DESCRIPTION = [
   '',
   'One call starts one child. Fan out by calling this tool several times in one message; each call is independent.',
   '',
-  'Results arrive as a completion notice; do not poll. Use this instead of the built-in `subagent` tool in pstack workflows that name `pstack_subagent`.',
+  'Results arrive as a completion notice; do not poll. Use this instead of the built-in `subagent` tool in workflows that name `pstack_subagent`.',
 ].join('\n');
 
 function stringArg(value) {
@@ -70,7 +70,7 @@ function parseArgs(raw) {
 }
 
 /** Build the model-facing tool definition for one Host context. */
-export function createPstackSubagentTool(ctx) {
+export function createDelegateSubagentTool(ctx) {
   return {
     name: TOOL_NAME,
     environment: 'independent',

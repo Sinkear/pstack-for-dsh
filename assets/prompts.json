@@ -99,7 +99,7 @@
             "zh": "只在明确要 TDD 时使用：先红后绿。",
             "en": "Only when TDD is asked for: red, then green."
           },
-          "prompt": "/tdd 用测试先行实现 <行为>：先写一个能命名该行为、当前会失败的测试，再写让它通过的最小代码。"
+          "prompt": "/matt-tdd 用测试先行实现 <行为>：先写一个能命名该行为、当前会失败的测试，再写让它通过的最小代码。"
         },
         {
           "id": "refactor",
@@ -156,7 +156,7 @@
             "zh": "断言用户可观察的行为，而不是实现细节。",
             "en": "Assert observable behavior, not implementation."
           },
-          "prompt": "/tdd 为 <bug> 补一条回归测试。测试必须在当前代码上失败，断言用户可观察的行为，而不是实现细节。"
+          "prompt": "/matt-tdd 为 <bug> 补一条回归测试。测试必须在当前代码上失败，断言用户可观察的行为，而不是实现细节。"
         }
       ]
     },
@@ -304,6 +304,99 @@
             "en": "Pick principles by situation and cite the leaves."
           },
           "prompt": "/poteto-mode <决定> 该套用哪些原则？逐条点名、说明它在这里改变了哪个具体选择，并在引用前读对应的叶子 SKILL.md。"
+        }
+      ]
+    },
+    {
+      "id": "matt",
+      "title": {
+        "zh": "Matt 工程技能",
+        "en": "Matt's engineering"
+      },
+      "items": [
+        {
+          "id": "grill-me",
+          "title": {
+            "zh": "盘问我的计划",
+            "en": "Grill my plan"
+          },
+          "desc": {
+            "zh": "一次一个问题，把计划的每个分支问到底，直到达成共识。",
+            "en": "One question at a time until every branch of the plan is settled."
+          },
+          "prompt": "/grill-me <贴计划 / 想法>。一次只问一个问题，在我答完前不要开始实现；把未决分支逐个问清楚。"
+        },
+        {
+          "id": "to-spec",
+          "title": {
+            "zh": "把对话落成规格",
+            "en": "Turn the conversation into a spec"
+          },
+          "desc": {
+            "zh": "把已定决定、未决问题、范围和不做的部分写清楚。",
+            "en": "Write down settled decisions, open questions, scope, and non-goals."
+          },
+          "prompt": "/to-spec 把刚才讨论的内容写成规格；需要补充的背景或产出位置：<说明>。"
+        },
+        {
+          "id": "to-tickets",
+          "title": {
+            "zh": "拆成独立工单",
+            "en": "Split into tickets"
+          },
+          "desc": {
+            "zh": "每张工单可独立领取，写清依赖与完成标准。",
+            "en": "Each ticket is independently claimable, with dependencies and done-when."
+          },
+          "prompt": "/to-tickets 把 <规格 / 计划> 拆成可并行领取的工单；每张写清依赖、完成标准和验证方式。"
+        },
+        {
+          "id": "implement",
+          "title": {
+            "zh": "按规格实现",
+            "en": "Implement a spec"
+          },
+          "desc": {
+            "zh": "按规格推进，先红后绿，完成后跑门禁并汇报证据。",
+            "en": "Work the spec test-first, then run the gates and report evidence."
+          },
+          "prompt": "/implement <规格文件或工单>。按规格实现，用测试先行推进，完成后运行相关门禁并汇报证据。"
+        },
+        {
+          "id": "ask-matt",
+          "title": {
+            "zh": "该用哪个 Matt 技能",
+            "en": "Ask which Matt skill fits"
+          },
+          "desc": {
+            "zh": "按任务选技能与顺序，而不是硬套一个流程。",
+            "en": "Pick the right skill and order for the task instead of forcing one flow."
+          },
+          "prompt": "/ask-matt <问题 / 任务>：该用哪个技能、按什么顺序？先读技能目录再回答，并说明为什么。"
+        },
+        {
+          "id": "retro",
+          "title": {
+            "zh": "会话复盘",
+            "en": "Session retrospective"
+          },
+          "desc": {
+            "zh": "把这次会话的摩擦落到具体的技能或文档改动。",
+            "en": "Turn this session's friction into concrete skill or doc edits."
+          },
+          "prompt": "/retro 复盘这次会话：哪些摩擦值得沉淀成技能或 AGENTS.md 的改动？给出具体文件与改法。"
+        },
+        {
+          "id": "handoff",
+          "title": {
+            "zh": "写交接",
+            "en": "Write a handoff"
+          },
+          "desc": {
+            "zh": "让下一个人或下一次会话能直接接着做。",
+            "en": "Let the next person or session resume without re-reading everything."
+          },
+          "prompt": "/handoff <任务>。把当前进度、决策、未决问题和下一步写成交接文档，让接手的人或会话能直接继续。"
         }
       ]
     }
